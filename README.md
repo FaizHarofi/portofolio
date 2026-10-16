@@ -1,93 +1,115 @@
 # Magic Portfolio
 
-Magic Portfolio is a simple, clean, beginner-friendly portfolio template. It supports an MDX-based content system for projects and blog posts, an about / CV page and a gallery.
+Portofolio pribadi berbasis Next.js untuk menampilkan profil, proyek, tulisan,
+dan galeri. Versi di repositori ini adalah kustomisasi dari template
+[Magic Portfolio](https://github.com/once-ui-system/magic-portfolio) milik
+[Once UI System](https://once-ui.com), dengan tambahan halaman admin, editor
+konten WYSIWYG, penyimpanan lokal berbasis JSON, dan integrasi Supabase.
 
-View the demo [here](https://demo.magic-portfolio.com).
+## Isi proyek
 
-![Magic Portfolio](public/images/og/home.jpg)
+- Halaman publik: `/`, `/about`, `/project`, `/blog`, dan `/gallery`.
+- Admin: login di `/admin/login`, panel pengelolaan di `/admin`
+  (dashboard, blog, proyek, galeri, about, sosial media, media, settings).
+- Konten blog dan proyek dikelola lewat editor admin dan disimpan sebagai HTML.
+- Profil, pengalaman, keahlian, sosial media, dan galeri dapat diedit melalui
+  panel admin.
+- Tema, bahasa, metadata SEO, Open Graph, RSS, sitemap, dan proteksi admin
+  sudah disiapkan oleh aplikasi.
+- Proteksi admin memakai cookie sesi yang ditandatangani (`src/proxy.ts`),
+  sehingga seluruh route `/admin` dan `/api/admin/*` ditolak tanpa sesi valid.
 
-Launch your portfolio on [Aveiro](https://www.aveiro.app/marketplace/spotlight), our managed publishing platform. Update case studies, blog posts and content through MCP from your favorite AI tools.
+## Menjalankan secara lokal
 
-## Getting started
+Persyaratan:
 
-**1. Clone the repository**
-```
-git clone https://github.com/once-ui-system/magic-portfolio.git
-```
+- Node.js 20.9 atau lebih baru (wajib untuk Next.js 16)
+- npm
 
-**2. Install dependencies**
-```
+```bash
 npm install
-```
-
-**3. Run dev server**
-```
+copy .env.example .env
 npm run dev
 ```
 
-**4. Edit config**
-```
-src/resources/once-ui.config.js
-```
+Buka [http://localhost:3000](http://localhost:3000). Perintah `copy` berlaku di
+Windows. Di macOS atau Linux, gunakan `cp .env.example .env`.
 
-**5. Edit content**
-```
-src/resources/content.js
-```
+Perintah lain yang tersedia:
 
-**6. Create blog posts / projects**
-```
-Add a new .mdx file to src/app/blog/posts or src/app/work/projects
+```bash
+npm run typecheck   # type-check TypeScript tanpa menghasilkan file
+npm run lint        # lint ESLint
+npm run build       # build produksi
+npm run start       # jalankan hasil build
+npm run biome-write # format seluruh file dengan Biome
 ```
 
-Magic Portfolio was built with [Once UI](https://once-ui.com) for [Next.js](https://nextjs.org). It requires Node.js v18.17+.
+## Environment variables
 
-## Documentation
+Salin `.env.example` ke `.env`, lalu sesuaikan nilainya:
 
-Docs available at: [docs.once-ui.com](https://docs.once-ui.com/docs/magic-portfolio/quick-start)
+| Variabel | Wajib | Kegunaan |
+| --- | --- | --- |
+| `PAGE_ACCESS_PASSWORD` | Ya untuk admin | Sandi `/admin/login` dan kunci penandatanganan cookie sesi admin (berlaku 7 hari). |
+| `NEXT_PUBLIC_BASE_URL` | Disarankan | URL publik untuk metadata, sitemap, RSS, dan Open Graph. |
+| `SUPABASE_URL` | Opsional | Mengaktifkan penyimpanan Supabase. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Opsional | Kunci server untuk mengakses Supabase. Hanya dibaca di server; jangan commit ke Git (sudah masuk `.gitignore`). |
+| `BLOB_READ_WRITE_TOKEN` | Opsional | Mengaktifkan Vercel Blob sebagai penyimpanan media. |
 
-## Features
+Jika dua variabel Supabase tidak diisi, aplikasi memakai penyimpanan lokal:
 
-### Once UI
-- All tokens, components & features of [Once UI](https://once-ui.com)
+- Pengaturan: `.magic-portfolio-settings.json`
+- Blog dan proyek yang dikelola admin: `.magic-portfolio-posts.json`
+- Media lokal: `public/uploads/`
 
-### SEO
-- Automatic open-graph and X image generation with next/og
-- Automatic schema and metadata generation based on the content file
+File JSON tersebut memiliki file cadangan `.bak` saat disimpan melalui panel
+admin. Kedua file JSON, `.env`, dan `public/uploads/` tidak ikut ter-commit ke
+Git. Untuk menggunakan Supabase, jalankan
+[`supabase/migrations/0001_init.sql`](./supabase/migrations/0001_init.sql)
+pada project Supabase terlebih dahulu.
 
-### Design
-- Responsive layout optimized for all screen sizes
-- Timeless design without heavy animations and motion
-- Endless customization options through [data attributes](https://once-ui.com/docs/theming)
+Penyimpanan media diprioritaskan sebagai berikut: Vercel Blob (jika
+`BLOB_READ_WRITE_TOKEN` diisi) → Supabase Storage → folder lokal
+`public/uploads/`. Upload maksimal 100 MB per file.
 
-### Content
-- Render sections conditionally based on the content file
-- Enable or disable pages for blog, work, gallery and about / CV
-- Generate and display social links automatically
-- Set up password protection for URLs
+## Deployment (Vercel)
 
-### Localization
-- A localized, earlier version of Magic Portfolio is available with the next-intl library
-- To use localization, switch to the 'i18n' branch
+1. Import repositori ini ke Vercel (framework preset: Next.js).
+2. Set seluruh environment variables dari tabel di atas pada project
+   Settings → Environment Variables.
+3. Jalankan `supabase/migrations/0001_init.sql` pada project Supabase yang
+   sama, atau isi Supabase secara lengkap agar konten tidak hilang antar deploy.
+4. Jangan andalkan `public/uploads/` di produksi, karena filesystem serverless
+   bersifat sementara. Gunakan Vercel Blob atau Supabase Storage.
 
-## Creators
+## Sumber dan kredit
 
-Lorant One: [Threads](https://www.threads.net/@lorant.one) / [LinkedIn](https://www.linkedin.com/in/lorant-one/)
+Proyek ini berasal dari template open-source
+[Magic Portfolio](https://github.com/once-ui-system/magic-portfolio) milik
+[Once UI System](https://once-ui.com). Kode dan pola dasar aplikasi, integrasi
+Once UI, serta dokumentasi awal tetap mengikuti proyek upstream tersebut.
 
-## Get involved
+Kredit upstream:
 
-- Join the Design Engineers Club on [Discord](https://discord.com/invite/5EyAQ4eNdS) and share your project with us!
-- Deployed your docs? Share it on the [Once UI Hub](https://once-ui.com/hub) too! We feature our favorite apps on our landing page.
+- Magic Portfolio: [once-ui-system/magic-portfolio](https://github.com/once-ui-system/magic-portfolio)
+- Once UI: [once-ui.com](https://once-ui.com)
+- Next.js: [nextjs.org](https://nextjs.org)
+- Dokumentasi Magic Portfolio:
+  [docs.once-ui.com/docs/magic-portfolio/quick-start](https://docs.once-ui.com/docs/magic-portfolio/quick-start)
+- Demo upstream: [demo.magic-portfolio.com](https://demo.magic-portfolio.com)
 
-## License
+Kustomisasi pada repositori ini mencakup identitas konten, terjemahan, rute
+`/project`, panel admin, fallback penyimpanan lokal, integrasi Supabase, dan
+aset di `public/uploads/`.
 
-Distributed under the CC BY-NC 4.0 License.
-- Attribution is required.
-- Commercial usage is not allowed.
-- You can extend the license to [Dopler CC](https://dopler.app/license) by purchasing a [Once UI Pro](https://once-ui.com/pricing) license.
+Atribusi di footer situs
+(`src/components/Footer.tsx`, link "Once UI") **wajib dipertahankan** sesuai
+ketentuan lisensi template, kecuali Anda memiliki Once UI Pro license.
 
-See `LICENSE.txt` for more information.
+## Lisensi
 
-## Deploy with Vercel
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fonce-ui-system%2Fmagic-portfolio&project-name=portfolio&repository-name=portfolio&redirect-url=https%3A%2F%2Fgithub.com%2Fonce-ui-system%2Fmagic-portfolio&demo-title=Magic%20Portfolio&demo-description=Showcase%20your%20designers%20or%20developer%20portfolio&demo-url=https%3A%2F%2Fdemo.magic-portfolio.com&demo-image=%2F%2Fraw.githubusercontent.com%2Fonce-ui-system%2Fmagic-portfolio%2Fmain%2Fpublic%2Fimages%2Fog%2Fhome.jpg)
+Magic Portfolio didistribusikan dengan lisensi
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Atribusi
+wajib dicantumkan dan penggunaan komersial tidak diizinkan berdasarkan lisensi
+tersebut. Lihat [`LICENSE`](./LICENSE).

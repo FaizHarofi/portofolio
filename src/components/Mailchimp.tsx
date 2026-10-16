@@ -49,6 +49,9 @@ export const Mailchimp: React.FC<React.ComponentProps<typeof Column>> = ({ ...fl
 
   if (newsletter.display === false) return null;
 
+  const formAction = mailchimp.action.trim();
+  if (!formAction) return null;
+
   return (
     <Column
       overflow="hidden"
@@ -118,7 +121,7 @@ export const Mailchimp: React.FC<React.ComponentProps<typeof Column>> = ({ ...fl
           display: "flex",
           justifyContent: "center",
         }}
-        action={mailchimp.action}
+        action={formAction}
         method="post"
         id="mc-embedded-subscribe-form"
         name="mc-embedded-subscribe-form"

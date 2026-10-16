@@ -29,11 +29,13 @@ const RouteGuard: React.FC<RouteGuardProps> = ({ children }) => {
       const checkRouteEnabled = () => {
         if (!pathname) return false;
 
+        if (pathname.startsWith("/admin")) return true;
+
         if (pathname in routes) {
           return routes[pathname as keyof typeof routes];
         }
 
-        const dynamicRoutes = ["/blog", "/work"] as const;
+        const dynamicRoutes = ["/blog", "/project"] as const;
         for (const route of dynamicRoutes) {
           if (pathname?.startsWith(route) && routes[route]) {
             return true;
@@ -78,7 +80,7 @@ const RouteGuard: React.FC<RouteGuardProps> = ({ children }) => {
 
   if (loading) {
     return (
-      <Flex fillWidth paddingY="128" horizontal="center">
+      <Flex fillWidth flex={1} horizontal="center" vertical="center" style={{ minHeight: "50vh" }}>
         <Spinner />
       </Flex>
     );

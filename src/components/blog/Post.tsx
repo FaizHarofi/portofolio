@@ -1,20 +1,23 @@
 "use client";
 
 import { Card, Column, Media, Row, Avatar, Text } from "@once-ui-system/core";
+import { useSiteLanguage, useSitePerson } from "@/components/SiteDataProvider";
 import { formatDate } from "@/utils/formatDate";
-import { person } from "@/resources";
+import type { Post } from "@/types/db.types";
 
 interface PostProps {
-  post: any;
+  post: Post;
   thumbnail: boolean;
   direction?: "row" | "column";
 }
 
 export default function Post({ post, thumbnail, direction }: PostProps) {
+  const language = useSiteLanguage();
+  const person = useSitePerson();
+
   return (
     <Card
       fillWidth
-      key={post.slug}
       href={`/blog/${post.slug}`}
       transition="micro-medium"
       direction={direction}
@@ -25,15 +28,15 @@ export default function Post({ post, thumbnail, direction }: PostProps) {
       gap={direction === "column" ? undefined : "24"}
       s={{ direction: "column" }}
     >
-      {post.metadata.image && thumbnail && (
+      {post.coverImage && thumbnail && (
         <Media
           priority
           sizes="(max-width: 768px) 100vw, 640px"
           border="neutral-alpha-weak"
           cursor="interactive"
           radius="l"
-          src={post.metadata.image}
-          alt={"Thumbnail of " + post.metadata.title}
+          src={post.coverImage}
+          alt={post.title}
           aspectRatio="16 / 9"
         />
       )}
@@ -44,16 +47,18 @@ export default function Post({ post, thumbnail, direction }: PostProps) {
               <Avatar src={person.avatar} size="s" />
               <Text variant="label-default-s">{person.name}</Text>
             </Row>
-            <Text variant="body-default-xs" onBackground="neutral-weak">
-              {formatDate(post.metadata.publishedAt, false)}
-            </Text>
+            {post.publishedAt && (
+              <Text variant="body-default-xs" onBackground="neutral-weak">
+                {formatDate(post.publishedAt, false, language)}
+              </Text>
+            )}
           </Row>
           <Text variant="heading-strong-l" wrap="balance">
-            {post.metadata.title}
+            {post.title}
           </Text>
-          {post.metadata.tag && (
+          {post.tag && (
             <Text variant="label-strong-s" onBackground="neutral-weak">
-              {post.metadata.tag}
+              {post.tag}
             </Text>
           )}
         </Column>

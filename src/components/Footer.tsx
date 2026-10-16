@@ -1,9 +1,13 @@
-import { Row, IconButton, SmartLink, Text } from "@once-ui-system/core";
-import { person, social } from "@/resources";
+"use client";
+
+import { IconButton, Row, SmartLink, Text } from "@once-ui-system/core";
 import styles from "./Footer.module.scss";
+import { useSitePerson, useSiteSocial } from "./SiteDataProvider";
 
 export const Footer = () => {
   const currentYear = new Date().getFullYear();
+  const person = useSitePerson();
+  const social = useSiteSocial();
 
   return (
     <Row as="footer" fillWidth padding="8" horizontal="center" s={{ direction: "column" }}>
@@ -31,19 +35,18 @@ export const Footer = () => {
           </Text>
         </Text>
         <Row gap="16">
-          {social.map(
-            (item) =>
-              item.link && (
-                <IconButton
-                  key={item.name}
-                  href={item.link}
-                  icon={item.icon}
-                  tooltip={item.name}
-                  size="s"
-                  variant="ghost"
-                />
-              ),
-          )}
+          {social
+            .filter((item) => item.essential && item.link)
+            .map((item) => (
+              <IconButton
+                key={item.name}
+                href={item.link}
+                icon={item.icon}
+                tooltip={item.name}
+                size="s"
+                variant="ghost"
+              />
+            ))}
         </Row>
       </Row>
       <Row height="80" hide s={{ hide: false }} />

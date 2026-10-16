@@ -1,11 +1,13 @@
 import { ImageResponse } from "next/og";
-import { baseURL, person } from "@/resources";
+import { getPerson } from "@/lib/data/content";
+import { baseURL } from "@/resources";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
   let url = new URL(request.url);
   let title = url.searchParams.get("title") || "Portfolio";
+  const person = await getPerson();
 
   async function loadGoogleFont(font: string) {
     const url = `https://fonts.googleapis.com/css2?family=${font}`;

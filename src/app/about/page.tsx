@@ -1,3 +1,9 @@
+import TableOfContents from "@/components/about/TableOfContents";
+import styles from "@/components/about/about.module.scss";
+import { getAbout, getFullName, getPageTitle, getPerson } from "@/lib/data/content";
+import { getSiteLanguage } from "@/lib/data/settings";
+import { baseURL, copy } from "@/resources";
+import { techIconKey } from "@/utils/techIcons";
 import {
   Avatar,
   Button,
@@ -6,66 +12,76 @@ import {
   Icon,
   IconButton,
   Media,
+  Meta,
+  Row,
+  Schema,
   Tag,
   Text,
-  Meta,
-  Schema,
-  Row,
 } from "@once-ui-system/core";
-import { baseURL, about, person, social } from "@/resources";
-import TableOfContents from "@/components/about/TableOfContents";
-import styles from "@/components/about/about.module.scss";
 import React from "react";
 
 export async function generateMetadata() {
+  const c = copy[await getSiteLanguage()];
+  const about = await getAbout();
+  const title = await getPageTitle(c.aboutTitle);
+
   return Meta.generate({
-    title: about.title,
+    title,
     description: about.description,
     baseURL: baseURL,
-    image: `/api/og/generate?title=${encodeURIComponent(about.title)}`,
+    image: `/api/og/generate?title=${encodeURIComponent(title)}`,
     path: about.path,
   });
 }
 
-export default function About() {
+export default async function About() {
+  const c = copy[await getSiteLanguage()];
+  const [about, person] = await Promise.all([getAbout(), getPerson()]);
+  const title = await getPageTitle(c.aboutTitle);
+  // An unset flag keeps the About default: the link is shown.
+  const aboutSocial = about.socials.filter((item) => item.link && item.essential !== false);
+
   const structure = [
     {
-      title: about.intro.title,
+      title: c.introSection,
       display: about.intro.display,
       items: [],
     },
     {
-      title: about.work.title,
-      display: about.work.display,
+      title: c.workSection,
+      display: about.work.display && about.work.experiences.length > 0,
       items: about.work.experiences.map((experience) => experience.company),
     },
     {
-      title: about.studies.title,
-      display: about.studies.display,
+      title: c.studiesSection,
+      display: about.studies.display && about.studies.institutions.length > 0,
       items: about.studies.institutions.map((institution) => institution.name),
     },
     {
-      title: about.technical.title,
-      display: about.technical.display,
+      title: c.skillsSection,
+      display: about.technical.display && about.technical.skills.length > 0,
       items: about.technical.skills.map((skill) => skill.title),
     },
   ];
+
+  const hasContent = structure.some((section) => section.display);
+
   return (
     <Column maxWidth="m">
       <Schema
         as="webPage"
         baseURL={baseURL}
-        title={about.title}
+        title={title}
         description={about.description}
         path={about.path}
-        image={`/api/og/generate?title=${encodeURIComponent(about.title)}`}
+        image={`/api/og/generate?title=${encodeURIComponent(title)}`}
         author={{
           name: person.name,
           url: `${baseURL}${about.path}`,
           image: `${baseURL}${person.avatar}`,
         }}
       />
-      {about.tableOfContent.display && (
+      {about.tableOfContent.display && hasContent && (
         <Column
           left="0"
           style={{ top: "50%", transform: "translateY(-50%)" }}
@@ -77,7 +93,7 @@ export default function About() {
           <TableOfContents structure={structure} about={about} />
         </Column>
       )}
-      <Row fillWidth s={{ direction: "column"}} horizontal="center">
+      <Row fillWidth s={{ direction: "column" }} horizontal="center">
         {about.avatar.display && (
           <Column
             className={styles.avatar}
@@ -96,7 +112,7 @@ export default function About() {
             <Avatar src={person.avatar} size="xl" />
             <Row gap="8" vertical="center">
               <Icon onBackground="accent-weak" name="globe" />
-              {person.location}
+              {person.city ?? person.location}
             </Row>
             {person.languages && person.languages.length > 0 && (
               <Row wrap gap="8">
@@ -110,13 +126,7 @@ export default function About() {
           </Column>
         )}
         <Column className={styles.blockAlign} flex={9} maxWidth={40}>
-          <Column
-            id={about.intro.title}
-            fillWidth
-            minHeight="160"
-            vertical="center"
-            marginBottom="32"
-          >
+          <Column id={c.introSection} fillWidth minHeight="160" vertical="center" marginBottom="32">
             {about.calendar.display && (
               <Row
                 fitWidth
@@ -133,7 +143,7 @@ export default function About() {
                 }}
               >
                 <Icon paddingLeft="12" name="calendar" onBackground="brand-weak" />
-                <Row paddingX="8">Schedule a call</Row>
+                <Row paddingX="8">{c.scheduleCall}</Row>
                 <IconButton
                   href={about.calendar.link}
                   data-border="rounded"
@@ -143,16 +153,18 @@ export default function About() {
               </Row>
             )}
             <Heading className={styles.textAlign} variant="display-strong-xl">
-              {person.name}
+              {getFullName(person)}
             </Heading>
-            <Text
-              className={styles.textAlign}
-              variant="display-default-xs"
-              onBackground="neutral-weak"
-            >
-              {person.role}
-            </Text>
-            {social.length > 0 && (
+            {person.role && (
+              <Text
+                className={styles.textAlign}
+                variant="display-default-xs"
+                onBackground="neutral-weak"
+              >
+                {person.role}
+              </Text>
+            )}
+            {aboutSocial.length > 0 && (
               <Row
                 className={styles.blockAlign}
                 paddingTop="20"
@@ -163,35 +175,30 @@ export default function About() {
                 fitWidth
                 data-border="rounded"
               >
-                {social
-                      .filter((item) => item.essential)
-                      .map(
-                  (item) =>
-                    item.link && (
-                      <React.Fragment key={item.name}>
-                        <Row s={{ hide: true }}>
-                          <Button
-                            key={item.name}
-                            href={item.link}
-                            prefixIcon={item.icon}
-                            label={item.name}
-                            size="s"
-                            weight="default"
-                            variant="secondary"
-                          />
-                        </Row>
-                        <Row hide s={{ hide: false }}>
-                          <IconButton
-                            size="l"
-                            key={`${item.name}-icon`}
-                            href={item.link}
-                            icon={item.icon}
-                            variant="secondary"
-                          />
-                        </Row>
-                      </React.Fragment>
-                    ),
-                )}
+                {aboutSocial.map((item) => (
+                  <React.Fragment key={item.name}>
+                    <Row s={{ hide: true }}>
+                      <Button
+                        key={item.name}
+                        href={item.link}
+                        prefixIcon={item.icon}
+                        label={item.name}
+                        size="s"
+                        weight="default"
+                        variant="secondary"
+                      />
+                    </Row>
+                    <Row hide s={{ hide: false }}>
+                      <IconButton
+                        size="l"
+                        key={`${item.name}-icon`}
+                        href={item.link}
+                        icon={item.icon}
+                        variant="secondary"
+                      />
+                    </Row>
+                  </React.Fragment>
+                ))}
               </Row>
             )}
           </Column>
@@ -202,10 +209,10 @@ export default function About() {
             </Column>
           )}
 
-          {about.work.display && (
+          {about.work.display && about.work.experiences.length > 0 && (
             <>
-              <Heading as="h2" id={about.work.title} variant="display-strong-s" marginBottom="m">
-                {about.work.title}
+              <Heading as="h2" id={c.workSection} variant="display-strong-s" marginBottom="m">
+                {c.workSection}
               </Heading>
               <Column fillWidth gap="l" marginBottom="40">
                 {about.work.experiences.map((experience, index) => (
@@ -261,10 +268,10 @@ export default function About() {
             </>
           )}
 
-          {about.studies.display && (
+          {about.studies.display && about.studies.institutions.length > 0 && (
             <>
-              <Heading as="h2" id={about.studies.title} variant="display-strong-s" marginBottom="m">
-                {about.studies.title}
+              <Heading as="h2" id={c.studiesSection} variant="display-strong-s" marginBottom="m">
+                {c.studiesSection}
               </Heading>
               <Column fillWidth gap="l" marginBottom="40">
                 {about.studies.institutions.map((institution, index) => (
@@ -281,15 +288,10 @@ export default function About() {
             </>
           )}
 
-          {about.technical.display && (
+          {about.technical.display && about.technical.skills.length > 0 && (
             <>
-              <Heading
-                as="h2"
-                id={about.technical.title}
-                variant="display-strong-s"
-                marginBottom="40"
-              >
-                {about.technical.title}
+              <Heading as="h2" id={c.skillsSection} variant="display-strong-s" marginBottom="40">
+                {c.skillsSection}
               </Heading>
               <Column fillWidth gap="l">
                 {about.technical.skills.map((skill, index) => (
@@ -303,7 +305,11 @@ export default function About() {
                     {skill.tags && skill.tags.length > 0 && (
                       <Row wrap gap="8" paddingTop="8">
                         {skill.tags.map((tag, tagIndex) => (
-                          <Tag key={`${skill.title}-${tagIndex}`} size="l" prefixIcon={tag.icon}>
+                          <Tag
+                            key={`${skill.title}-${tagIndex}`}
+                            size="l"
+                            prefixIcon={tag.icon || techIconKey(tag.name) || undefined}
+                          >
                             {tag.name}
                           </Tag>
                         ))}

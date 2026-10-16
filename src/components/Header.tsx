@@ -5,8 +5,9 @@ import { useEffect, useState } from "react";
 
 import { Fade, Flex, Line, Row, ToggleButton } from "@once-ui-system/core";
 
-import { routes, display, person, about, blog, work, gallery } from "@/resources";
+import { routes, display } from "@/resources";
 import { ThemeToggle } from "./ThemeToggle";
+import { useSiteCopy, useSiteLanguage, useSitePerson } from "./SiteDataProvider";
 import styles from "./Header.module.scss";
 
 type TimeDisplayProps = {
@@ -44,6 +45,9 @@ export default TimeDisplay;
 
 export const Header = () => {
   const pathname = usePathname() ?? "";
+  const c = useSiteCopy();
+  const language = useSiteLanguage();
+  const person = useSitePerson();
 
   return (
     <>
@@ -73,7 +77,7 @@ export const Header = () => {
         }}
       >
         <Row paddingLeft="12" fillWidth vertical="center" textVariant="body-default-s">
-          {display.location && <Row s={{ hide: true }}>{person.location}</Row>}
+          {display.location && <Row s={{ hide: true }}>{person.city ?? person.location}</Row>}
         </Row>
         <Row fillWidth horizontal="center">
           <Row
@@ -96,7 +100,7 @@ export const Header = () => {
                     <ToggleButton
                       prefixIcon="person"
                       href="/about"
-                      label={about.label}
+                      label={c.navAbout}
                       selected={pathname === "/about"}
                     />
                   </Row>
@@ -109,21 +113,21 @@ export const Header = () => {
                   </Row>
                 </>
               )}
-              {routes["/work"] && (
+              {routes["/project"] && (
                 <>
                   <Row s={{ hide: true }}>
                     <ToggleButton
                       prefixIcon="grid"
-                      href="/work"
-                      label={work.label}
-                      selected={pathname.startsWith("/work")}
+                      href="/project"
+                      label={c.navWork}
+                      selected={pathname.startsWith("/project")}
                     />
                   </Row>
                   <Row hide s={{ hide: false }}>
                     <ToggleButton
                       prefixIcon="grid"
-                      href="/work"
-                      selected={pathname.startsWith("/work")}
+                      href="/project"
+                      selected={pathname.startsWith("/project")}
                     />
                   </Row>
                 </>
@@ -134,7 +138,7 @@ export const Header = () => {
                     <ToggleButton
                       prefixIcon="book"
                       href="/blog"
-                      label={blog.label}
+                      label={c.navBlog}
                       selected={pathname.startsWith("/blog")}
                     />
                   </Row>
@@ -153,7 +157,7 @@ export const Header = () => {
                     <ToggleButton
                       prefixIcon="gallery"
                       href="/gallery"
-                      label={gallery.label}
+                      label={c.navGallery}
                       selected={pathname.startsWith("/gallery")}
                     />
                   </Row>
@@ -184,7 +188,12 @@ export const Header = () => {
             gap="20"
           >
             <Flex s={{ hide: true }}>
-              {display.time && <TimeDisplay timeZone={person.location} />}
+              {display.time && (
+                <TimeDisplay
+                  timeZone={person.location}
+                  locale={language === "id" ? "id-ID" : "en-GB"}
+                />
+              )}
             </Flex>
           </Flex>
         </Flex>

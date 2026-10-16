@@ -1,5 +1,6 @@
-import { getPosts } from "@/utils/utils";
+import { getPublishedPosts } from "@/lib/data/posts";
 import { Grid } from "@once-ui-system/core";
+import type { ReactNode } from "react";
 import Post from "./Post";
 
 interface PostsProps {
@@ -8,39 +9,36 @@ interface PostsProps {
   thumbnail?: boolean;
   direction?: "row" | "column";
   exclude?: string[];
+  fallback?: ReactNode;
 }
 
-export function Posts({
+export async function Posts({
   range,
   columns = "1",
   thumbnail = false,
   exclude = [],
   direction,
+  fallback,
 }: PostsProps) {
-  let allBlogs = getPosts(["src", "app", "blog", "posts"]);
+  let allBlogs = await getPublishedPosts("blog");
 
-  // Exclude by slug (exact match)
   if (exclude.length) {
     allBlogs = allBlogs.filter((post) => !exclude.includes(post.slug));
   }
 
-  const sortedBlogs = allBlogs.sort((a, b) => {
-    return new Date(b.metadata.publishedAt).getTime() - new Date(a.metadata.publishedAt).getTime();
-  });
-
   const displayedBlogs = range
-    ? sortedBlogs.slice(range[0] - 1, range.length === 2 ? range[1] : sortedBlogs.length)
-    : sortedBlogs;
+    ? allBlogs.slice(range[0] - 1, range.length === 2 ? range[1] : allBlogs.length)
+    : allBlogs;
+
+  if (displayedBlogs.length === 0) {
+    return <>{fallback}</>;
+  }
 
   return (
-    <>
-      {displayedBlogs.length > 0 && (
-        <Grid columns={columns} s={{ columns: 1 }} fillWidth marginBottom="40" gap="16">
-          {displayedBlogs.map((post) => (
-            <Post key={post.slug} post={post} thumbnail={thumbnail} direction={direction} />
-          ))}
-        </Grid>
-      )}
-    </>
+    <Grid columns={columns} s={{ columns: 1 }} fillWidth marginBottom="40" gap="16">
+      {displayedBlogs.map((post) => (
+        <Post key={post.slug} post={post} thumbnail={thumbnail} direction={direction} />
+      ))}
+    </Grid>
   );
 }

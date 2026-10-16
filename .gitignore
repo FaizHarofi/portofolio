@@ -26,6 +26,7 @@ yarn-debug.log*
 yarn-error.log*
 
 # local env files
+.env
 .env*.local
 
 # vercel
@@ -34,3 +35,16 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local data store (Supabase is the source of truth; these are runtime fallback)
+.magic-portfolio-*.json
+.magic-portfolio-*.json.bak
+
+# uploaded media (served from Vercel Blob, not the repo)
+public/uploads/
+
+# supabase CLI local state
+supabase/.temp/
+
+# local content drafts (managed through the admin editor instead)
+post.md

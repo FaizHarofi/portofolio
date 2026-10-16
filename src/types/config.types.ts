@@ -1,4 +1,4 @@
-import {
+import type {
   BorderStyle,
   ChartMode,
   ChartVariant,
@@ -11,7 +11,7 @@ import {
   Theme,
   TransitionStyle,
 } from "@once-ui-system/core";
-import { NextFontWithVariable } from "next/dist/compiled/@next/font";
+import type { NextFontWithVariable } from "next/dist/compiled/@next/font";
 
 /**
  * Display configuration for UI elements.
@@ -148,24 +148,6 @@ export type SameAsConfig = {
 };
 
 /**
- * Social sharing configuration for blog posts.
- */
-export type SocialSharingConfig = {
-  display: boolean;
-  platforms: {
-    x: boolean;
-    linkedin: boolean;
-    facebook: boolean;
-    pinterest: boolean;
-    whatsapp: boolean;
-    reddit: boolean;
-    telegram: boolean;
-    email: boolean;
-    copyLink: boolean;
-  };
-};
-
-/**
  * Top-level config types for once-ui.config.js
  */
 export type OnceUIConfig = {
@@ -178,7 +160,6 @@ export type OnceUIConfig = {
   style: StyleConfig;
   schema: SchemaConfig;
   sameAs: SameAsConfig;
-  socialSharing: SocialSharingConfig;
   effects: EffectsConfig;
   dataStyle: DataStyleConfig;
 };

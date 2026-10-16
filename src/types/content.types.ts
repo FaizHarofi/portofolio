@@ -1,5 +1,5 @@
-import { IconName } from "@/resources/icons";
-import { zones } from "tzdata";
+import type { IconName } from "@/resources/icons";
+import type { zones } from "tzdata";
 
 /**
  * IANA time zone string (e.g., 'Asia/Calcutta', 'Europe/Vienna').
@@ -25,6 +25,8 @@ export type Person = {
   email: string;
   /** IANA time zone location */
   location: IANATimeZone;
+  /** Human readable place name shown next to the location icon */
+  city?: string;
   /** Languages spoken */
   languages?: string[];
   /**
@@ -65,7 +67,7 @@ export type Social = Array<{
    * The link is not validated by code, make sure it's correct
    */
   link: string;
-  /** Whether this social link is essential and should be displayed on the about page */
+  /** Whether this social link is shown in the footer (managed in /admin/social) */
   essential?: boolean;
 }>;
 
@@ -84,8 +86,8 @@ export interface BasePageConfig {
   title: string;
   /** Description for SEO and metadata */
   description: string;
-  /** OG Image should be put inside `public/images` folder */
-  image?: `/images/${string}` | string;
+  /** OG Image should be put inside `public/uploads` folder */
+  image?: `/uploads/${string}` | string;
 }
 
 /**
@@ -94,16 +96,15 @@ export interface BasePageConfig {
 export interface Home extends BasePageConfig {
   /** The image to be displayed in metadata
    *
-   * The image needs to be put inside `/public/images/` directory
+   * The image needs to be put inside `/public/uploads/` directory
    */
-  image: `/images/${string}` | string;
+  image: `/uploads/${string}` | string;
   /** The headline of the home page */
   headline: React.ReactNode;
   /** Featured badge, which appears above the headline */
   featured: {
     display: boolean;
     title: React.ReactNode;
-    href: string;
   };
   /** The sub text which appears below the headline */
   subline: React.ReactNode;
@@ -114,6 +115,11 @@ export interface Home extends BasePageConfig {
  * @description Configuration for the About page, including sections for table of contents, avatar, calendar, introduction, work experience, studies, and technical skills.
  */
 export interface About extends BasePageConfig {
+  /**
+   * Social links shown on the About page (managed in /admin/about).
+   * Kept separate from the footer list in /admin/social.
+   */
+  socials: Social;
   /** Table of contents configuration */
   tableOfContent: {
     /** Whether to display the table of contents */
@@ -137,8 +143,6 @@ export interface About extends BasePageConfig {
   intro: {
     /** Whether to display the introduction */
     display: boolean;
-    /** Title of the introduction section */
-    title: string;
     /** Description of the introduction section */
     description: React.ReactNode;
   };
@@ -146,8 +150,6 @@ export interface About extends BasePageConfig {
   work: {
     /** Whether to display work experience */
     display: boolean;
-    /** Title for the work experience section */
-    title: string;
     /** List of work experiences */
     experiences: Array<{
       /** Company name */
@@ -175,8 +177,6 @@ export interface About extends BasePageConfig {
   studies: {
     /** Whether to display studies section */
     display: boolean;
-    /** Title for the studies section */
-    title: string;
     /** List of institutions attended */
     institutions: Array<{
       /** Institution name */
@@ -189,8 +189,6 @@ export interface About extends BasePageConfig {
   technical: {
     /** Whether to display technical skills section */
     display: boolean;
-    /** Title for the technical skills section */
-    title: string;
     /** List of technical skills */
     skills: Array<{
       /** Skill title */
@@ -242,5 +240,7 @@ export interface Gallery extends BasePageConfig {
     alt: string;
     /** Image orientation (horizontal/vertical) */
     orientation: string;
+    /** Hidden images stay in the admin list but never show on the page */
+    hidden?: boolean;
   }>;
 }

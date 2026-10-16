@@ -1,32 +1,30 @@
-import { notFound } from "next/navigation";
-import { CustomMDX, ScrollToHash } from "@/components";
+import { ScrollToHash } from "@/components";
+import { CustomMDX } from "@/components/mdx";
+import { Posts } from "@/components/blog/Posts";
+import { getAbout, getBlog, getPageTitle, getPerson } from "@/lib/data/content";
+import { getPublishedPostBySlug, getPublishedPostSlugs, getPublishedPosts } from "@/lib/data/posts";
+import { getSiteLanguage } from "@/lib/data/settings";
+import { baseURL, copy } from "@/resources";
+import { formatDate } from "@/utils/formatDate";
 import {
-  Meta,
-  Schema,
+  Avatar,
   Column,
   Heading,
   HeadingNav,
-  Icon,
-  Row,
-  Text,
-  SmartLink,
-  Avatar,
-  Media,
   Line,
+  Media,
+  Meta,
+  Row,
+  Schema,
+  SmartLink,
+  Text,
 } from "@once-ui-system/core";
-import { baseURL, about, blog, person } from "@/resources";
-import { formatDate } from "@/utils/formatDate";
-import { getPosts } from "@/utils/utils";
-import { Metadata } from "next";
-import React from "react";
-import { Posts } from "@/components/blog/Posts";
-import { ShareSection } from "@/components/blog/ShareSection";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 export async function generateStaticParams(): Promise<{ slug: string }[]> {
-  const posts = getPosts(["src", "app", "blog", "posts"]);
-  return posts.map((post) => ({
-    slug: post.slug,
-  }));
+  const slugs = await getPublishedPostSlugs("blog");
+  return slugs.map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({
@@ -39,16 +37,18 @@ export async function generateMetadata({
     ? routeParams.slug.join("/")
     : routeParams.slug || "";
 
-  const posts = getPosts(["src", "app", "blog", "posts"]);
-  let post = posts.find((post) => post.slug === slugPath);
+  const post = await getPublishedPostBySlug("blog", slugPath);
 
   if (!post) return {};
 
+  const blog = await getBlog();
+  const title = await getPageTitle(post.title);
+
   return Meta.generate({
-    title: post.metadata.title,
-    description: post.metadata.summary,
+    title,
+    description: post.summary,
     baseURL: baseURL,
-    image: post.metadata.image || `/api/og/generate?title=${post.metadata.title}`,
+    image: post.coverImage || `/api/og/generate?title=${encodeURIComponent(title)}`,
     path: `${blog.path}/${post.slug}`,
   });
 }
@@ -59,16 +59,17 @@ export default async function Blog({ params }: { params: Promise<{ slug: string 
     ? routeParams.slug.join("/")
     : routeParams.slug || "";
 
-  let post = getPosts(["src", "app", "blog", "posts"]).find((post) => post.slug === slugPath);
+  const post = await getPublishedPostBySlug("blog", slugPath);
 
   if (!post) {
     notFound();
   }
 
-  const avatars =
-    post.metadata.team?.map((person) => ({
-      src: person.avatar,
-    })) || [];
+  const language = await getSiteLanguage();
+  const c = copy[language];
+  const [about, blog, person] = await Promise.all([getAbout(), getBlog(), getPerson()]);
+  const allPosts = await getPublishedPosts("blog");
+  const relatedCount = allPosts.length - 1;
 
   return (
     <Row fillWidth>
@@ -79,14 +80,11 @@ export default async function Blog({ params }: { params: Promise<{ slug: string 
             as="blogPosting"
             baseURL={baseURL}
             path={`${blog.path}/${post.slug}`}
-            title={post.metadata.title}
-            description={post.metadata.summary}
-            datePublished={post.metadata.publishedAt}
-            dateModified={post.metadata.publishedAt}
-            image={
-              post.metadata.image ||
-              `/api/og/generate?title=${encodeURIComponent(post.metadata.title)}`
-            }
+            title={post.title}
+            description={post.summary}
+            datePublished={post.publishedAt ?? undefined}
+            dateModified={post.updatedAt}
+            image={post.coverImage || `/api/og/generate?title=${encodeURIComponent(post.title)}`}
             author={{
               name: person.name,
               url: `${baseURL}${about.path}`,
@@ -95,20 +93,20 @@ export default async function Blog({ params }: { params: Promise<{ slug: string 
           />
           <Column maxWidth="s" gap="16" horizontal="center" align="center">
             <SmartLink href="/blog">
-              <Text variant="label-strong-m">Blog</Text>
+              <Text variant="label-strong-m">{blog.label}</Text>
             </SmartLink>
             <Text variant="body-default-xs" onBackground="neutral-weak" marginBottom="12">
-              {post.metadata.publishedAt && formatDate(post.metadata.publishedAt)}
+              {post.publishedAt && formatDate(post.publishedAt, false, language)}
             </Text>
-            <Heading variant="display-strong-m">{post.metadata.title}</Heading>
-            {post.metadata.subtitle && (
-              <Text 
-                variant="body-default-l" 
-                onBackground="neutral-weak" 
+            <Heading variant="display-strong-m">{post.title}</Heading>
+            {post.subtitle && (
+              <Text
+                variant="body-default-l"
+                onBackground="neutral-weak"
                 align="center"
-                style={{ fontStyle: 'italic' }}
+                style={{ fontStyle: "italic" }}
               >
-                {post.metadata.subtitle}
+                {post.subtitle}
               </Text>
             )}
           </Column>
@@ -120,10 +118,10 @@ export default async function Blog({ params }: { params: Promise<{ slug: string 
               </Text>
             </Row>
           </Row>
-          {post.metadata.image && (
+          {post.coverImage && (
             <Media
-              src={post.metadata.image}
-              alt={post.metadata.title}
+              src={post.coverImage}
+              alt={post.title}
               aspectRatio="16/9"
               priority
               sizes="(min-width: 768px) 100vw, 768px"
@@ -134,21 +132,30 @@ export default async function Blog({ params }: { params: Promise<{ slug: string 
             />
           )}
           <Column as="article" maxWidth="s">
-            <CustomMDX source={post.content} />
+            <Column className="article-body">
+              {post.body.kind === "mdx" ? (
+                <CustomMDX source={post.body.source} />
+              ) : (
+                <Column dangerouslySetInnerHTML={{ __html: post.body.html }} />
+              )}
+            </Column>
           </Column>
-          
-          <ShareSection 
-            title={post.metadata.title} 
-            url={`${baseURL}${blog.path}/${post.slug}`} 
-          />
 
-          <Column fillWidth gap="40" horizontal="center" marginTop="40">
-            <Line maxWidth="40" />
-            <Text as="h2" id="recent-posts" variant="heading-strong-xl" marginBottom="24">
-              Recent posts
-            </Text>
-            <Posts exclude={[post.slug]} range={[1, 2]} columns="2" thumbnail direction="column" />
-          </Column>
+          {relatedCount > 0 && (
+            <Column fillWidth gap="40" horizontal="center" marginTop="40">
+              <Line maxWidth="40" />
+              <Text as="h2" id="recent-posts" variant="heading-strong-xl" marginBottom="24">
+                {c.recentPosts}
+              </Text>
+              <Posts
+                exclude={[post.slug]}
+                range={[1, 2]}
+                columns="2"
+                thumbnail
+                direction="column"
+              />
+            </Column>
+          )}
           <ScrollToHash />
         </Column>
       </Row>

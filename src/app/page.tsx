@@ -1,22 +1,27 @@
+import { Mailchimp } from "@/components";
+import { Posts } from "@/components/blog/Posts";
+import { Projects } from "@/components/work/Projects";
+import { getAbout, getHome, getPerson } from "@/lib/data/content";
+import { getPublishedPosts } from "@/lib/data/posts";
+import { getSiteLanguage } from "@/lib/data/settings";
+import { baseURL, copy, routes } from "@/resources";
 import {
-  Heading,
-  Text,
-  Button,
   Avatar,
-  RevealFx,
-  Column,
   Badge,
+  Button,
+  Column,
+  Heading,
+  Line,
+  Meta,
+  RevealFx,
   Row,
   Schema,
-  Meta,
-  Line,
+  Text,
 } from "@once-ui-system/core";
-import { home, about, person, baseURL, routes } from "@/resources";
-import { Mailchimp } from "@/components";
-import { Projects } from "@/components/work/Projects";
-import { Posts } from "@/components/blog/Posts";
 
 export async function generateMetadata() {
+  const home = await getHome();
+
   return Meta.generate({
     title: home.title,
     description: home.description,
@@ -26,7 +31,12 @@ export async function generateMetadata() {
   });
 }
 
-export default function Home() {
+export default async function Home() {
+  const c = copy[await getSiteLanguage()];
+  const [home, about, person] = await Promise.all([getHome(), getAbout(), getPerson()]);
+  const postCount = routes["/blog"] ? (await getPublishedPosts("blog")).length : 0;
+  const projectCount = (await getPublishedPosts("project")).length;
+
   return (
     <Column maxWidth="m" gap="xl" paddingY="12" horizontal="center">
       <Schema
@@ -59,7 +69,6 @@ export default function Home() {
                 onBackground="neutral-strong"
                 textVariant="label-default-s"
                 arrow={false}
-                href={home.featured.href}
               >
                 <Row paddingY="2">{home.featured.title}</Row>
               </Badge>
@@ -100,10 +109,12 @@ export default function Home() {
           </RevealFx>
         </Column>
       </Column>
-      <RevealFx translateY="16" delay={0.6}>
-        <Projects range={[1, 1]} />
-      </RevealFx>
-      {routes["/blog"] && (
+      {projectCount > 0 && (
+        <RevealFx translateY="16" delay={0.6}>
+          <Projects range={[1, 1]} />
+        </RevealFx>
+      )}
+      {routes["/blog"] && postCount > 0 && (
         <Column fillWidth gap="24" marginBottom="l">
           <Row fillWidth paddingRight="64">
             <Line maxWidth={48} />
@@ -111,7 +122,7 @@ export default function Home() {
           <Row fillWidth gap="24" marginTop="40" s={{ direction: "column" }}>
             <Row flex={1} paddingLeft="l" paddingTop="24">
               <Heading as="h2" variant="display-strong-xs" wrap="balance">
-                Latest from the blog
+                {c.latestFromBlog}
               </Heading>
             </Row>
             <Row flex={3} paddingX="20">
@@ -123,7 +134,7 @@ export default function Home() {
           </Row>
         </Column>
       )}
-      <Projects range={[2]} />
+      {projectCount > 1 && <Projects range={[2]} columns="2" compact />}
       <Mailchimp />
     </Column>
   );
