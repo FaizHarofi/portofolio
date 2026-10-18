@@ -24,7 +24,7 @@ const nextConfig = {
       },
       {
         protocol: "https",
-        hostname: "**.supabase.storage",
+        hostname: "**.blob.vercel-storage.com",
         pathname: "**",
       },
     ],
