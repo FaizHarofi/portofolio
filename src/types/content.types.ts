@@ -234,8 +234,10 @@ export interface Work extends BasePageConfig {}
 export interface Gallery extends BasePageConfig {
   /** List of images in the gallery */
   images: Array<{
-    /** Image source path */
+    /** Image or video source path */
     src: string;
+    /** Media type; omitted legacy items are treated as images */
+    type?: "image" | "video";
     /** Image alt text */
     alt: string;
     /** Image orientation (horizontal/vertical) */

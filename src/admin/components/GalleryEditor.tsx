@@ -146,15 +146,19 @@ export function GalleryEditor({ initial }: GalleryEditorProps) {
                   s={{ direction: "column", vertical: "start" }}
                 >
                   <Column style={{ width: "144px", flexShrink: 0 }}>
-                    <Media
-                      src={image.src}
-                      alt={image.alt || t("common.image")}
-                      aspectRatio="4 / 3"
-                      radius="s"
-                      border="neutral-alpha-weak"
-                      unoptimized
-                      sizes="144px"
-                    />
+                    {(image.type ?? "image") === "video" ? (
+                      <video src={image.src} controls preload="metadata" style={{ width: "100%" }} />
+                    ) : (
+                      <Media
+                        src={image.src}
+                        alt={image.alt || t("common.image")}
+                        aspectRatio="4 / 3"
+                        radius="s"
+                        border="neutral-alpha-weak"
+                        unoptimized
+                        sizes="144px"
+                      />
+                    )}
                   </Column>
                   <Column fillWidth gap="8" minWidth="0">
                     <Column fillWidth gap="4">
@@ -166,7 +170,22 @@ export function GalleryEditor({ initial }: GalleryEditorProps) {
                       />
                     </Column>
                     <Column fillWidth gap="4">
-                      <Text variant="label-default-s">{t("gallery.orientation")}</Text>
+                      <Text variant="label-default-s">{t("gallery.type")}</Text>
+                      <Row gap="8" wrap>
+                        <ToggleButton
+                          size="s"
+                          label={t("gallery.image")}
+                          selected={(image.type ?? "image") === "image"}
+                          onClick={() => patchImage(index, { type: "image" })}
+                        />
+                        <ToggleButton
+                          size="s"
+                          label={t("gallery.video")}
+                          selected={image.type === "video"}
+                          onClick={() => patchImage(index, { type: "video" })}
+                        />
+                      </Row>
+                      <Text variant="label-default-s" paddingTop="8">{t("gallery.orientation")}</Text>
                       <Row gap="8" wrap>
                         <ToggleButton
                           size="s"

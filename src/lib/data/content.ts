@@ -142,16 +142,20 @@ export const getAbout = cache(async (): Promise<About> => {
   const locationCity = (p: Person): string => p.location.split("/")[1]?.replace(/_/g, " ") ?? "";
   // The About copy quotes the seed person: swap in the stored person, so the
   // page never speaks about the seed again.
-  const withPerson = (seedText: string, name: string): string =>
-    seedText
+  const withPerson = (seedText: string, name: string): string => {
+    const mask = "__PERSON_NAME__";
+    return seedText
       .split(person.name)
-      .join(name)
+      .join(mask)
       .split(person.firstName)
+      .join(name)
+      .split(mask)
       .join(name)
       .split(person.role.toLowerCase())
       .join(target.role.toLowerCase())
       .split(person.role)
       .join(target.role);
+  };
 
   // The intro paragraph ships as seed JSX quoting the seed person; only a stored
   // text the user actually rewrote is kept.
@@ -172,7 +176,7 @@ export const getAbout = cache(async (): Promise<About> => {
 
   return {
     ...merged,
-    title: customText("title") || withPerson(about.title, target.name),
+    title: customText("title") || withPerson(about.title, full),
     // SEO description: an admin-edited value wins, otherwise the language copy
     // (the same text the page rendered before the field existed).
     description: customText("description") || copy[language].aboutDescription,
