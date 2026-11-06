@@ -113,8 +113,8 @@ export function PostList({
             paddingX="12"
             paddingY="8"
             vertical="center"
-            hidden
-            s={{ hidden: false }}
+            hide
+            s={{ hide: false }}
           >
             <Text variant="label-strong-xs" onBackground="neutral-weak">
               {t("common.title")}
