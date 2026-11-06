@@ -154,8 +154,14 @@ export interface About extends BasePageConfig {
     experiences: Array<{
       /** Company name */
       company: string;
-      /** Timeframe of employment */
+      /** Legacy free-form timeframe */
       timeframe: string;
+      /** Employment start month in YYYY-MM format */
+      startMonth?: string;
+      /** Employment end month in YYYY-MM format */
+      endMonth?: string;
+      /** Whether employment is ongoing */
+      current?: boolean;
       /** Role or job title */
       role: string;
       /** Achievements at the company */

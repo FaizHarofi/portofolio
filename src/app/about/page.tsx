@@ -20,6 +20,16 @@ import {
 } from "@once-ui-system/core";
 import React from "react";
 
+function TimeframeFallback({ timeframe, startMonth, endMonth, current }: { timeframe: string; startMonth?: string; endMonth?: string; current?: boolean }) {
+  const format = (value?: string) => {
+    if (!value) return "";
+    const [year, month] = value.split("-").map(Number);
+    return year && month ? new Date(year, month - 1).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : value;
+  };
+  const value = startMonth || endMonth || current ? `${format(startMonth)} – ${current ? "Present" : format(endMonth)}` : timeframe;
+  return <Text variant="heading-default-xs" onBackground="neutral-weak">{value}</Text>;
+}
+
 export async function generateMetadata() {
   const c = copy[await getSiteLanguage()];
   const about = await getAbout();
@@ -221,9 +231,7 @@ export default async function About() {
                       <Text id={experience.company} variant="heading-strong-l">
                         {experience.company}
                       </Text>
-                      <Text variant="heading-default-xs" onBackground="neutral-weak">
-                        {experience.timeframe}
-                      </Text>
+                      <TimeframeFallback timeframe={experience.timeframe} startMonth={experience.startMonth} endMonth={experience.endMonth} current={experience.current} />
                     </Row>
                     <Text variant="body-default-s" onBackground="brand-weak" marginBottom="m">
                       {experience.role}

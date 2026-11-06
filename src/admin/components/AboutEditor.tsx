@@ -52,6 +52,25 @@ function experienceMeta(item: Experience): string {
   return [item.role, item.timeframe].filter(Boolean).join(" · ");
 }
 
+function composeTimeframe(item: Experience): string {
+  const formatted = (v?: string): string => monthLabel(v);
+  if (!item.startMonth && !item.endMonth && item.current === undefined && !item.timeframe) return "";
+  if (item.startMonth || item.endMonth || item.current) {
+    const start = formatted(item.startMonth);
+    const end = formatted(item.endMonth);
+    return [start, item.current ? "Present" : end].filter(Boolean).join(" – ");
+  }
+  return item.timeframe ?? "";
+}
+
+function monthLabel(value?: string): string {
+  if (!value) return "";
+  const [year, month] = value.split("-").map(Number);
+  return year && month
+    ? new Date(year, month - 1).toLocaleDateString(undefined, { month: "short", year: "numeric" })
+    : value;
+}
+
 export function AboutEditor({ initial }: AboutEditorProps) {
   const { t } = useI18n();
   const router = useRouter();
@@ -477,11 +496,63 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                       </Column>
                       <Column fillWidth gap="4" minWidth="160">
                         <Input
-                          id={`exp-time-${index}`}
-                          label={t("about.timeframe")}
-                          value={item.timeframe}
+                          id={`exp-start-${index}`}
+                          label={t("about.startMonth")}
+                          type="month"
+                          value={item.startMonth ?? ""}
                           onChange={(event) =>
-                            patchExperience(index, { timeframe: event.target.value })
+                            patchExperience(index, {
+                              startMonth: event.target.value,
+                              timeframe: composeTimeframe({
+                                ...item,
+                                startMonth: event.target.value,
+                              }),
+                            })
+                          }
+                        />
+                      </Column>
+                      <Column fillWidth gap="4" minWidth="160">
+                        {item.current ? (
+                          <Input
+                            id={`exp-end-${index}`}
+                            label={t("about.endMonth")}
+                            type="month"
+                            disabled
+                            value=""
+                            onChange={() => {}}
+                          />
+                        ) : (
+                          <Input
+                            id={`exp-end-${index}`}
+                            label={t("about.endMonth")}
+                            type="month"
+                            value={item.endMonth ?? ""}
+                            onChange={(event) =>
+                              patchExperience(index, {
+                                endMonth: event.target.value,
+                                timeframe: composeTimeframe({
+                                  ...item,
+                                  endMonth: event.target.value,
+                                }),
+                              })
+                            }
+                          />
+                        )}
+                      </Column>
+                      <Column fillWidth gap="4" minWidth="160">
+                        <Text variant="label-default-s">{t("about.current")}</Text>
+                        <ToggleButton
+                          size="s"
+                          label={t("about.current")}
+                          selected={item.current ?? false}
+                          onClick={() =>
+                            patchExperience(index, {
+                              current: !item.current,
+                              timeframe: composeTimeframe({
+                                ...item,
+                                current: !item.current,
+                              }),
+                            })
                           }
                         />
                       </Column>
