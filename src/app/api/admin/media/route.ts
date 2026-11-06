@@ -16,10 +16,12 @@ import { type NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-const localDir = path.join(process.cwd(), LOCAL_UPLOAD_DIR);
+const localDir = path.join(/*turbopackIgnore: true*/ process.cwd(), LOCAL_UPLOAD_DIR);
 
 async function walk(relativeDir: string, files: MediaFile[]): Promise<void> {
-  const entries = await fs.readdir(path.join(localDir, relativeDir), { withFileTypes: true });
+  const entries = await fs.readdir(/*turbopackIgnore: true*/ path.join(localDir, relativeDir), {
+    withFileTypes: true,
+  });
 
   for (const entry of entries) {
     if (entry.name.startsWith(".")) continue;
@@ -31,7 +33,7 @@ async function walk(relativeDir: string, files: MediaFile[]): Promise<void> {
     }
     if (!entry.isFile()) continue;
 
-    const stat = await fs.stat(path.join(localDir, relative)).catch(() => null);
+    const stat = await fs.stat(/*turbopackIgnore: true*/ path.join(localDir, relative)).catch(() => null);
     files.push({
       name: relative,
       url: `${LOCAL_UPLOAD_URL}/${relative}`,
@@ -55,7 +57,7 @@ async function localFiles(): Promise<MediaFile[]> {
 
 async function writeLocal(bytes: Buffer, name: string): Promise<void> {
   await fs.mkdir(localDir, { recursive: true });
-  await fs.writeFile(path.join(localDir, name), bytes);
+  await fs.writeFile(/*turbopackIgnore: true*/ path.join(localDir, name), bytes);
 }
 
 export async function GET() {
@@ -236,7 +238,7 @@ export async function DELETE(request: NextRequest) {
   }
 
   for (const name of names) {
-    const localError = await fs.unlink(path.join(localDir, name)).then(
+    const localError = await fs.unlink(/*turbopackIgnore: true*/ path.join(localDir, name)).then(
       () => null,
       (reason: { code?: string; message?: string } | Error) =>
         (reason as { code?: string }).code ?? (reason as Error).message ?? "unknown",
