@@ -245,10 +245,11 @@ export function PostEditor({ type, initial }: PostEditorProps) {
         />
 
         <Row fillWidth gap="16" s={{ direction: "column" }}>
-          <Column fillWidth gap="4">
+          <Column fillWidth gap="0">
             <Input
               id="post-date"
-              label={t("common.date")}
+              aria-label={t("common.date")}
+              placeholder={t("common.date")}
               type="date"
               value={form.published_at}
               onChange={(event) => update("published_at", event.target.value)}
