@@ -497,7 +497,8 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                       <Column fillWidth gap="4" minWidth="160">
                         <Input
                           id={`exp-start-${index}`}
-                          label={t("about.startMonth")}
+                          placeholder={t("about.startMonth")}
+                          aria-label={t("about.startMonth")}
                           type="month"
                           value={item.startMonth ?? ""}
                           onChange={(event) =>
@@ -515,7 +516,8 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                         {item.current ? (
                           <Input
                             id={`exp-end-${index}`}
-                            label={t("about.endMonth")}
+                            placeholder={t("about.endMonth")}
+                            aria-label={t("about.endMonth")}
                             type="month"
                             disabled
                             value=""
@@ -524,7 +526,8 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                         ) : (
                           <Input
                             id={`exp-end-${index}`}
-                            label={t("about.endMonth")}
+                            placeholder={t("about.endMonth")}
+                            aria-label={t("about.endMonth")}
                             type="month"
                             value={item.endMonth ?? ""}
                             onChange={(event) =>
@@ -688,7 +691,8 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                       <Column fillWidth gap="4" minWidth={120}>
                         <Input
                           id={`study-start-${index}`}
-                          label={t("about.startMonth")}
+                          placeholder={t("about.startMonth")}
+                          aria-label={t("about.startMonth")}
                           type="month"
                           value={item.startMonth ?? ""}
                           onChange={(event) =>
@@ -703,7 +707,8 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                         {item.current ? (
                           <Input
                             id={`study-end-${index}`}
-                            label={t("about.endMonth")}
+                            placeholder={t("about.endMonth")}
+                            aria-label={t("about.endMonth")}
                             type="month"
                             disabled
                             value=""
@@ -712,7 +717,8 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                         ) : (
                           <Input
                             id={`study-end-${index}`}
-                            label={t("about.endMonth")}
+                            placeholder={t("about.endMonth")}
+                            aria-label={t("about.endMonth")}
                             type="month"
                             value={item.endMonth ?? ""}
                             onChange={(event) =>
