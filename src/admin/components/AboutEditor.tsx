@@ -621,7 +621,7 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                       />
                     </Column>
                     <Row fillWidth gap="8" wrap>
-                      <Column fillWidth gap="4" minWidth={120}>
+                      <Column fillWidth gap="4" minWidth="160">
                         <Input
                           id={`study-start-${index}`}
                           placeholder={t("about.startMonth")}
@@ -636,7 +636,7 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                           }
                         />
                       </Column>
-                      <Column fillWidth gap="4" minWidth={120}>
+                      <Column fillWidth gap="4" minWidth="160">
                         {item.current ? (
                           <Input
                             id={`study-end-${index}`}
