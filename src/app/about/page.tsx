@@ -20,6 +20,18 @@ import {
 } from "@once-ui-system/core";
 import React from "react";
 
+function formatMonth(value?: string) {
+  if (!value) return "";
+  const [year, month] = value.split("-").map(Number);
+  return year && month ? new Date(year, month - 1).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : value;
+}
+
+function timeframeValue(item: { timeframe?: string; startMonth?: string; endMonth?: string; current?: boolean }) {
+  return item.startMonth || item.endMonth || item.current
+    ? [formatMonth(item.startMonth), item.current ? "Present" : formatMonth(item.endMonth)].filter(Boolean).join(" – ")
+    : item.timeframe;
+}
+
 function TimeframeFallback({ timeframe, startMonth, endMonth, current }: { timeframe: string; startMonth?: string; endMonth?: string; current?: boolean }) {
   const format = (value?: string) => {
     if (!value) return "";
@@ -284,9 +296,16 @@ export default async function About() {
               <Column fillWidth gap="l" marginBottom="40">
                 {about.studies.institutions.map((institution, index) => (
                   <Column key={`${institution.name}-${index}`} fillWidth gap="4">
-                    <Text id={institution.name} variant="heading-strong-l">
-                      {institution.name}
-                    </Text>
+                    <Row fillWidth horizontal="between" vertical="end" marginBottom="4">
+                      <Text id={institution.name} variant="heading-strong-l">
+                        {institution.name}
+                      </Text>
+                      {timeframeValue(institution) && (
+                        <Text variant="heading-default-xs" onBackground="neutral-weak">
+                          {timeframeValue(institution)}
+                        </Text>
+                      )}
+                    </Row>
                     <Text variant="heading-default-xs" onBackground="neutral-weak">
                       {institution.description}
                     </Text>
@@ -304,46 +323,15 @@ export default async function About() {
               <Column fillWidth gap="l">
                 {about.technical.skills.map((skill, index) => (
                   <Column key={`${skill}-${index}`} fillWidth gap="4">
-                    <Text id={skill.title} variant="heading-strong-l">
-                      {skill.title}
-                    </Text>
-                    <Text variant="body-default-m" onBackground="neutral-weak">
-                      {skill.description}
-                    </Text>
-                    {skill.tags && skill.tags.length > 0 && (
-                      <Row wrap gap="8" paddingTop="8">
-                        {skill.tags.map((tag, tagIndex) => (
-                          <Tag
-                            key={`${skill.title}-${tagIndex}`}
-                            size="l"
-                            prefixIcon={tag.icon || techIconKey(tag.name) || undefined}
-                          >
-                            {tag.name}
-                          </Tag>
+                    {skill.tags?.length ? (
+                      <Row wrap gap="16" paddingTop="8">
+                        {skill.tags.map((tag, ti) => (
+                          <Icon key={ti} name={(tag.icon as any) ?? techIconKey(tag.name) ?? "html"} size="xl" />
                         ))}
                       </Row>
-                    )}
-                    {skill.images && skill.images.length > 0 && (
-                      <Row fillWidth paddingTop="m" gap="12" wrap>
-                        {skill.images.map((image, index) => (
-                          <Row
-                            key={index}
-                            border="neutral-medium"
-                            radius="m"
-                            minWidth={image.width}
-                            height={image.height}
-                          >
-                            <Media
-                              enlarge
-                              radius="m"
-                              sizes={image.width.toString()}
-                              alt={image.alt}
-                              src={image.src}
-                            />
-                          </Row>
-                        ))}
-                      </Row>
-                    )}
+                    ) : techIconKey(skill.title) ? (
+                      <Icon name={techIconKey(skill.title)!} size="xl" style={{ paddingTop: 8 }} />
+                    ) : null}
                   </Column>
                 ))}
               </Column>

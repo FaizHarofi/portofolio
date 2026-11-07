@@ -187,8 +187,16 @@ export interface About extends BasePageConfig {
     institutions: Array<{
       /** Institution name */
       name: string;
+      /** Legacy free-form timeframe */
+      timeframe?: string;
       /** Description of studies */
       description: React.ReactNode;
+      /** Employment start month in YYYY-MM format */
+      startMonth?: string;
+      /** Employment end month in YYYY-MM format */
+      endMonth?: string;
+      /** Whether employment is ongoing */
+      current?: boolean;
     }>;
   };
   /** Technical skills section */

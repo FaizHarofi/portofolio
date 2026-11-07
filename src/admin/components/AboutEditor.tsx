@@ -52,15 +52,15 @@ function experienceMeta(item: Experience): string {
   return [item.role, item.timeframe].filter(Boolean).join(" · ");
 }
 
-function composeTimeframe(item: Experience): string {
+function composeTimeframe(item: Experience | Institution): string {
   const formatted = (v?: string): string => monthLabel(v);
-  if (!item.startMonth && !item.endMonth && item.current === undefined && !item.timeframe) return "";
+  if (!item.startMonth && !item.endMonth && item.current === undefined && !("timeframe" in item && item.timeframe)) return "";
   if (item.startMonth || item.endMonth || item.current) {
     const start = formatted(item.startMonth);
     const end = formatted(item.endMonth);
     return [start, item.current ? "Present" : end].filter(Boolean).join(" – ");
   }
-  return item.timeframe ?? "";
+  return "timeframe" in item ? item.timeframe ?? "" : "";
 }
 
 function monthLabel(value?: string): string {
@@ -599,7 +599,7 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                 ...c,
                 studies: {
                   ...c.studies,
-                  institutions: [...c.studies.institutions, { name: "", description: "" }],
+                  institutions: [...c.studies.institutions, { name: "", description: "", startMonth: "", endMonth: "", current: false }],
                 },
               }));
               setOpenStudies((current) => [...current, true]);
@@ -684,6 +684,61 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                         onChange={(event) => patchInstitution(index, { name: event.target.value })}
                       />
                     </Column>
+                    <Row fillWidth gap="8" wrap>
+                      <Column fillWidth gap="4" minWidth={120}>
+                        <Input
+                          id={`study-start-${index}`}
+                          label={t("about.startMonth")}
+                          type="month"
+                          value={item.startMonth ?? ""}
+                          onChange={(event) =>
+                            patchInstitution(index, {
+                              startMonth: event.target.value,
+                              timeframe: composeTimeframe({ ...item, startMonth: event.target.value }),
+                            })
+                          }
+                        />
+                      </Column>
+                      <Column fillWidth gap="4" minWidth={120}>
+                        {item.current ? (
+                          <Input
+                            id={`study-end-${index}`}
+                            label={t("about.endMonth")}
+                            type="month"
+                            disabled
+                            value=""
+                            onChange={() => {}}
+                          />
+                        ) : (
+                          <Input
+                            id={`study-end-${index}`}
+                            label={t("about.endMonth")}
+                            type="month"
+                            value={item.endMonth ?? ""}
+                            onChange={(event) =>
+                              patchInstitution(index, {
+                                endMonth: event.target.value,
+                                timeframe: composeTimeframe({ ...item, endMonth: event.target.value }),
+                              })
+                            }
+                          />
+                        )}
+                      </Column>
+                      <Column fillWidth gap="4" minWidth={120}>
+                        <Text variant="label-default-s">{t("about.current")}</Text>
+                        <ToggleButton
+                          size="s"
+                          label={t("about.current")}
+                          selected={item.current ?? false}
+                          onClick={() =>
+                            patchInstitution(index, {
+                              current: !item.current,
+                              timeframe: composeTimeframe({ ...item, current: !item.current }),
+                            })
+                          }
+                        />
+                      </Column>
+                    </Row>
                     <Textarea
                       id={`study-desc-${index}`}
                       label={t("about.description")}

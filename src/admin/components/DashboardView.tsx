@@ -315,8 +315,8 @@ export function DashboardView({
 
       {/* Publication trends */}
       <LineChart
-        height={20}
-        minHeight={20}
+        height={12}
+        minHeight={12}
         border="neutral-alpha-weak"
         axis="x"
         grid="y"
