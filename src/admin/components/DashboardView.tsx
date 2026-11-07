@@ -314,22 +314,20 @@ export function DashboardView({
       </Scroller>
 
       {/* Publication trends */}
-      <Column fillWidth gap="4" marginTop="s">
-        <LineChart
-          height={12}
-          minHeight={12}
-          border="neutral-alpha-weak"
-          axis="x"
-          grid="y"
-          title={t("dashboard.trendsTitle")}
-          description={t("dashboard.trendsDescription")}
-          date={{ format: "MMM" }}
-          series={[{ key: "published", color: "blue" }]}
-          legend={{ display: false }}
-          data={trendData}
-          emptyState={t("dashboard.trendsEmpty")}
-        />
-      </Column>
+      <LineChart
+        height={12}
+        minHeight={12}
+        border="neutral-alpha-weak"
+        axis="x"
+        grid="y"
+        title={t("dashboard.trendsTitle")}
+        description={t("dashboard.trendsDescription")}
+        date={{ format: "MMM" }}
+        series={[{ key: "published", color: "blue" }]}
+        legend={{ display: false }}
+        data={trendData}
+        emptyState={t("dashboard.trendsEmpty")}
+      />
 
       {/* 2-Column Grid: Status overview & Recent activity */}
       <Grid columns="2" m={{ columns: 1 }} gap="m" fillWidth>
