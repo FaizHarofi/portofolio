@@ -663,7 +663,7 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                           />
                         )}
                       </Column>
-                      <Column fillWidth gap="4" minWidth={120}>
+                      <Column fillWidth gap="4" minWidth="160">
                         <Text variant="label-default-s">{t("about.current")}</Text>
                         <ToggleButton
                           size="s"
