@@ -11,7 +11,6 @@ import {
   Icon,
   IconButton,
   Input,
-  Media,
   Row,
   Text,
   Textarea,
@@ -20,7 +19,6 @@ import {
 import { useRouter } from "next/navigation";
 import { type MouseEvent, type ReactNode, useState } from "react";
 import { Collapse } from "./Collapse";
-import { MediaPicker } from "./MediaPicker";
 import { PanelSection } from "./PanelSection";
 import { SocialRows, toSocial, toSocialFormRows } from "./SocialRows";
 import type { SocialFormRow } from "./SocialRows";
@@ -28,7 +26,6 @@ import type { SocialFormRow } from "./SocialRows";
 type Experience = About["work"]["experiences"][number];
 type Institution = About["studies"]["institutions"][number];
 type Skill = About["technical"]["skills"][number];
-type SkillTag = NonNullable<Skill["tags"]>[number];
 
 interface AboutEditorProps {
   initial: About;
@@ -82,8 +79,6 @@ export function AboutEditor({ initial }: AboutEditorProps) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [imageSkillIndex, setImageSkillIndex] = useState<number | null>(null);
   const [openSkills, setOpenSkills] = useState<boolean[]>(() =>
     initial.technical.skills.map(() => false),
   );
@@ -167,68 +162,6 @@ export function AboutEditor({ initial }: AboutEditorProps) {
       },
     }));
 
-  const openSkillImagePicker = (skillIndex: number) => {
-    setImageSkillIndex(skillIndex);
-    setPickerOpen(true);
-  };
-
-  const addSkillImage = (url: string) => {
-    if (imageSkillIndex === null) return;
-    const target = imageSkillIndex;
-    update((current) => {
-      const skill = current.technical.skills[target];
-      if (!skill) return current;
-      return {
-        ...current,
-        technical: {
-          ...current.technical,
-          skills: current.technical.skills.map((item, i) =>
-            i === target
-              ? {
-                  ...item,
-                  images: [
-                    ...(item.images ?? []),
-                    { src: url, alt: item.title, width: 16, height: 9 },
-                  ],
-                }
-              : item,
-          ),
-        },
-      };
-    });
-    setImageSkillIndex(null);
-  };
-
-  const removeSkillImage = (skillIndex: number, imageIndex: number) =>
-    update((current) => ({
-      ...current,
-      technical: {
-        ...current.technical,
-        skills: current.technical.skills.map((item, i) =>
-          i === skillIndex
-            ? { ...item, images: (item.images ?? []).filter((_, j) => j !== imageIndex) }
-            : item,
-        ),
-      },
-    }));
-
-  const patchTag = (skillIndex: number, tagIndex: number, patch: Partial<SkillTag>) =>
-    update((current) => ({
-      ...current,
-      technical: {
-        ...current.technical,
-        skills: current.technical.skills.map((item, i) =>
-          i === skillIndex
-            ? {
-                ...item,
-                tags: (item.tags ?? []).map((tag, j) =>
-                  j === tagIndex ? { ...tag, ...patch } : tag,
-                ),
-              }
-            : item,
-        ),
-      },
-    }));
 
   const messageFor = (code: string) => {
     switch (code) {
@@ -778,7 +711,7 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                 ...c,
                 technical: {
                   ...c.technical,
-                  skills: [...c.technical.skills, { title: "", description: "", tags: [] }],
+                  skills: [...c.technical.skills, { title: "" }],
                 },
               }));
               setOpenSkills((current) => [...current, true]);
@@ -854,141 +787,16 @@ export function AboutEditor({ initial }: AboutEditorProps) {
 
                 <Collapse open={openSkills[index] ?? false}>
                   <Column fillWidth gap="8" paddingTop="12">
-                    <Column fillWidth gap="4">
-                      <Input
-                        id={`skill-title-${index}`}
-                        label={t("about.skillTitle")}
-                        value={skill.title}
-                        onChange={(event) => patchSkill(index, { title: event.target.value })}
-                      />
-                    </Column>
-                    <Textarea
-                      id={`skill-desc-${index}`}
-                      label={t("about.description")}
-                      lines={2}
-                      value={typeof skill.description === "string" ? skill.description : ""}
-                      onChange={(event) => patchSkill(index, { description: event.target.value })}
+                    <Input
+                      id={`skill-icon-${index}`}
+                      label={t("common.icon")}
+                      list="icon-suggestions-about"
+                      value={skill.title}
+                      onChange={(event) => patchSkill(index, { title: event.target.value })}
                     />
-
-                    <Row horizontal="between" vertical="center" fillWidth>
-                      <Text variant="label-default-s">{t("about.tags")}</Text>
-                      <Button
-                        size="s"
-                        variant="tertiary"
-                        type="button"
-                        onClick={() =>
-                          patchSkill(index, {
-                            tags: [...(skill.tags ?? []), { name: "", icon: "" }],
-                          })
-                        }
-                      >
-                        {t("about.addTag")}
-                      </Button>
-                    </Row>
-                    <Text variant="body-default-xs" onBackground="neutral-weak">
-                      {t("about.tagsHint")}
-                    </Text>
-                    {(skill.tags ?? []).length === 0 ? (
-                      <Text variant="body-default-xs" onBackground="neutral-weak">
-                        {t("common.empty")}
-                      </Text>
-                    ) : (
-                      <Column fillWidth gap="8">
-                        {(skill.tags ?? []).map((tag, tagIndex) => (
-                          <Row key={tagIndex} fillWidth gap="8" vertical="end" wrap>
-                            <Column fillWidth gap="4" minWidth="160">
-                              <Input
-                                id={`tag-name-${index}-${tagIndex}`}
-                                label={t("about.tags")}
-                                value={tag.name}
-                                onChange={(event) =>
-                                  patchTag(index, tagIndex, { name: event.target.value })
-                                }
-                              />
-                            </Column>
-                            <Column fillWidth gap="4" minWidth="160">
-                              <Input
-                                id={`tag-icon-${index}-${tagIndex}`}
-                                label={t("common.icon")}
-                                list="icon-suggestions-about"
-                                value={tag.icon ?? ""}
-                                onChange={(event) =>
-                                  patchTag(index, tagIndex, { icon: event.target.value })
-                                }
-                              />
-                            </Column>
-                            <Button
-                              size="s"
-                              variant="tertiary"
-                              type="button"
-                              onClick={() =>
-                                patchSkill(index, {
-                                  tags: (skill.tags ?? []).filter((_, j) => j !== tagIndex),
-                                })
-                              }
-                            >
-                              {t("common.delete")}
-                            </Button>
-                          </Row>
-                        ))}
-                      </Column>
-                    )}
-
-                    <Row horizontal="between" vertical="center" fillWidth>
-                      <Text variant="label-default-s">{t("about.images")}</Text>
-                      <Button
-                        size="s"
-                        variant="tertiary"
-                        type="button"
-                        prefixIcon="plus"
-                        onClick={() => openSkillImagePicker(index)}
-                      >
-                        {t("about.addImage")}
-                      </Button>
-                    </Row>
-                    <Text variant="body-default-xs" onBackground="neutral-weak">
-                      {t("about.imagesHint")}
-                    </Text>
-                    {(skill.images ?? []).length === 0 ? (
-                      <Text variant="body-default-xs" onBackground="neutral-weak">
-                        {t("common.noImage")}
-                      </Text>
-                    ) : (
-                      <Column fillWidth gap="8">
-                        {(skill.images ?? []).map((image, imageIndex) => (
-                          <Row
-                            key={`${image.src}-${imageIndex}`}
-                            fillWidth
-                            gap="12"
-                            vertical="center"
-                            s={{ direction: "column", vertical: "start" }}
-                          >
-                            <Column style={{ width: "96px", flexShrink: 0 }}>
-                              <Media
-                                src={image.src}
-                                alt={image.alt || skill.title}
-                                aspectRatio="16 / 9"
-                                radius="s"
-                                border="neutral-alpha-weak"
-                                unoptimized
-                                sizes="96px"
-                              />
-                            </Column>
-                            <Text variant="body-default-xs" onBackground="neutral-weak" truncate>
-                              {image.alt || image.src}
-                            </Text>
-                            <Button
-                              size="s"
-                              variant="tertiary"
-                              type="button"
-                              onClick={() => removeSkillImage(index, imageIndex)}
-                            >
-                              {t("common.delete")}
-                            </Button>
-                          </Row>
-                        ))}
-                      </Column>
-                    )}
+                    {skill.title && techStackIcons[skill.title as keyof typeof techStackIcons] ? (
+                      <Icon name={skill.title as any} size="xl" onBackground="neutral-medium" />
+                    ) : null}
                   </Column>
                 </Collapse>
               </Column>
@@ -1004,14 +812,6 @@ export function AboutEditor({ initial }: AboutEditorProps) {
         <SocialRows rows={socialLinks} onChange={updateSocialLinks} context="about" />
       </PanelSection>
 
-      <MediaPicker
-        isOpen={pickerOpen}
-        onClose={() => {
-          setPickerOpen(false);
-          setImageSkillIndex(null);
-        }}
-        onSelect={addSkillImage}
-      />
     </Column>
   );
 }
