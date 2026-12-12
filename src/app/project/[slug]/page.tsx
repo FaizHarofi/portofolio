@@ -1,4 +1,5 @@
 import { ScrollToHash } from "@/components";
+import { TechIcon } from "@/components/TechIcon";
 import { CustomMDX } from "@/components/mdx";
 import { Projects } from "@/components/work/Projects";
 import { getAbout, getPageTitle, getPerson, getWork } from "@/lib/data/content";
@@ -6,7 +7,8 @@ import { getPublishedPostBySlug, getPublishedPostSlugs, getPublishedPosts } from
 import { getSiteLanguage } from "@/lib/data/settings";
 import { baseURL, copy } from "@/resources";
 import { formatDate } from "@/utils/formatDate";
-import { parseTechList, techIconKey } from "@/utils/techIcons";
+import { parseTechList, stackIconName, techIconKey } from "@/utils/techIcons";
+import cardStyles from "@/components/ProjectCard.module.scss";
 import {
   AvatarGroup,
   Button,
@@ -19,7 +21,6 @@ import {
   Row,
   Schema,
   SmartLink,
-  Tag,
   Text,
 } from "@once-ui-system/core";
 import type { Metadata } from "next";
@@ -120,13 +121,20 @@ export default async function Project({
           {post.publishedAt && formatDate(post.publishedAt, false, language)}
         </Text>
         <Heading variant="display-strong-m">{post.title}</Heading>
-        {tech.length > 0 && (
-          <Row gap="8" wrap horizontal="center">
-            {tech.map((name) => (
-              <Tag key={name} size="s" prefixIcon={techIconKey(name) ?? undefined}>
-                {name}
-              </Tag>
-            ))}
+        {tech.some((name) => Boolean(stackIconName(name) || techIconKey(name))) && (
+          <Row gap="12" wrap horizontal="center" vertical="center">
+            {tech
+              .filter((name) => Boolean(stackIconName(name) || techIconKey(name)))
+              .map((name) => (
+                <span
+                  key={name}
+                  className={cardStyles.techIconOnly}
+                  title={name}
+                  aria-label={name}
+                >
+                  <TechIcon name={name} label={name} size={22} />
+                </span>
+              ))}
           </Row>
         )}
         {post.link && (

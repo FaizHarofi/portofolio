@@ -21,6 +21,7 @@ import {
 import { normalizeMaxUploadMB } from "@/lib/media";
 import type { Person } from "@/types";
 import type { SiteLanguage } from "@/types/db.types";
+import type { RecentWindowDays } from "@/utils/recentWindow";
 import classNames from "classnames";
 import {
   AlertCircle,
@@ -97,6 +98,7 @@ export function SettingsEditor({ initial }: SettingsEditorProps) {
           headline: home.headline,
           subline: home.subline,
           featured: home.featured,
+          recentWindowDays: home.recentWindowDays,
         },
         person: {
           ...person,
@@ -401,6 +403,38 @@ export function SettingsEditor({ initial }: SettingsEditorProps) {
                       />
                     </div>
                   </div>
+
+                  <Field
+                    label={t("settings.recentWindow")}
+                    hint={t("settings.recentWindowHint")}
+                  >
+                    <div className="sa-tabs-list" style={{ flexWrap: "wrap" }}>
+                      {(
+                        [
+                          { value: 7, label: t("settings.window7") },
+                          { value: 30, label: t("settings.window30") },
+                          { value: 90, label: t("settings.window90") },
+                          { value: 180, label: t("settings.window180") },
+                          { value: 365, label: t("settings.window365") },
+                          { value: 0, label: t("settings.windowAll") },
+                        ] as Array<{ value: RecentWindowDays; label: string }>
+                      ).map((option) => (
+                        <button
+                          key={option.value}
+                          type="button"
+                          className={classNames(
+                            "sa-tabs-trigger",
+                            home.recentWindowDays === option.value && "sa-tabs-trigger--active",
+                          )}
+                          onClick={() =>
+                            touch(setHome)({ ...home, recentWindowDays: option.value })
+                          }
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </Field>
                 </div>
               </CardContent>
             </Card>

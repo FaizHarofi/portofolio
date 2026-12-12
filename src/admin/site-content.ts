@@ -4,6 +4,7 @@ import { person, social } from "@/resources/content";
 import type { About, Gallery, Person, Social } from "@/types";
 import type { SiteLanguage } from "@/types/db.types";
 import { reactNodeToText } from "@/utils/reactNodeToText";
+import { type RecentWindowDays, normalizeRecentWindowDays } from "@/utils/recentWindow";
 import { cache } from "react";
 import { getAdminSettings } from "./queries";
 
@@ -36,6 +37,7 @@ export interface AdminHomeForm {
     display: boolean;
     title: string;
   };
+  recentWindowDays: RecentWindowDays;
 }
 
 export interface AdminSettingsForm {
@@ -83,6 +85,7 @@ export const getAdminSettingsForm = cache(async (): Promise<AdminSettingsForm> =
         display: homePage.featured.display,
         title: asText(homePage.featured.title),
       },
+      recentWindowDays: normalizeRecentWindowDays(homePage.recentWindowDays),
     },
     media: {
       maxUploadMB: normalizeMaxUploadMB(stored.media),

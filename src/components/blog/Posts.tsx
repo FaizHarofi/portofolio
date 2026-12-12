@@ -1,9 +1,10 @@
-import { getPublishedPosts } from "@/lib/data/posts";
+import { type Post as PostItem, getPublishedPosts } from "@/lib/data/posts";
 import { Grid } from "@once-ui-system/core";
 import type { ReactNode } from "react";
 import Post from "./Post";
 
 interface PostsProps {
+  items?: PostItem[];
   range?: [number] | [number, number];
   columns?: "1" | "2" | "3";
   thumbnail?: boolean;
@@ -13,6 +14,7 @@ interface PostsProps {
 }
 
 export async function Posts({
+  items,
   range,
   columns = "1",
   thumbnail = false,
@@ -20,7 +22,7 @@ export async function Posts({
   direction,
   fallback,
 }: PostsProps) {
-  let allBlogs = await getPublishedPosts("blog");
+  let allBlogs = items ?? (await getPublishedPosts("blog"));
 
   if (exclude.length) {
     allBlogs = allBlogs.filter((post) => !exclude.includes(post.slug));

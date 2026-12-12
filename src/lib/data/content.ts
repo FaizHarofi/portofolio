@@ -3,6 +3,7 @@ import { copy } from "@/resources/copy";
 import type { About, Blog, Gallery, Home, Person, Social, Work } from "@/types";
 import type { SiteSettingsKey } from "@/types/db.types";
 import { reactNodeToText } from "@/utils/reactNodeToText";
+import { normalizeRecentWindowDays } from "@/utils/recentWindow";
 import { cache } from "react";
 import { getSetting, getSiteLanguage } from "./settings";
 
@@ -118,6 +119,7 @@ export const getHome = cache(async (): Promise<Home> => {
           ? singleLine(merged.featured.title)
           : merged.featured.title,
     },
+    recentWindowDays: normalizeRecentWindowDays(merged.recentWindowDays),
   };
 });
 

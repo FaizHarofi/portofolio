@@ -1,10 +1,11 @@
 import TableOfContents from "@/components/about/TableOfContents";
 import styles from "@/components/about/about.module.scss";
+import { TechIcon } from "@/components/TechIcon";
 import { getAbout, getFullName, getPageTitle, getPerson } from "@/lib/data/content";
 import { getSiteLanguage } from "@/lib/data/settings";
 import { baseURL, copy } from "@/resources";
 import type { SiteLanguage } from "@/types/db.types";
-import { techIconKey } from "@/utils/techIcons";
+import { stackIconName, techIconKey } from "@/utils/techIcons";
 import {
   Avatar,
   Button,
@@ -24,8 +25,16 @@ import React from "react";
 
 function formatMonth(value: string | undefined, language: SiteLanguage) {
   if (!value) return "";
-  const [year, month] = value.split("-").map(Number);
+  const parts = value.split("-").map(Number);
   const locale = language === "id" ? "id-ID" : "en-US";
+  if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+    return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString(locale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  }
+  const [year, month] = parts;
   return year && month
     ? new Date(year, month - 1).toLocaleDateString(locale, { month: "short", year: "numeric" })
     : value;
@@ -399,40 +408,34 @@ export default async function About() {
 
           {about.technical.display && about.technical.skills.length > 0 && (
             <>
-              <Heading as="h2" id={c.skillsSection} variant="display-strong-s" marginBottom="40">
+              <Heading as="h2" id={c.skillsSection} variant="display-strong-s" marginBottom="m">
                 {c.skillsSection}
               </Heading>
-              <Column fillWidth gap="l">
-                {about.technical.skills.map((skill, index) => (
-                  <Column key={`${skill.title}-${index}`} fillWidth gap="4">
-                    {skill.tags?.length ? (
-                      <Row wrap gap="16" paddingTop="8">
-                        {skill.tags.map((tag, ti) => (
-                          <span
-                            key={ti}
-                            title={tag.name}
-                            aria-label={tag.name}
-                            style={{ display: "inline-flex" }}
-                          >
-                            <Icon
-                              name={(tag.icon as any) ?? techIconKey(tag.name) ?? "html"}
-                              size="xl"
-                            />
-                          </span>
-                        ))}
-                      </Row>
-                    ) : techIconKey(skill.title) ? (
+              <Row wrap gap="20" fillWidth vertical="center">
+                {about.technical.skills.flatMap((skill, index) => {
+                  const entries = skill.tags?.length
+                    ? skill.tags.map((tag) => ({
+                        key: tag.icon ?? tag.name,
+                        label: tag.name,
+                      }))
+                    : skill.title
+                      ? [{ key: skill.title, label: skill.title }]
+                      : [];
+
+                  return entries
+                    .filter((entry) => Boolean(stackIconName(entry.key) || techIconKey(entry.key)))
+                    .map((entry, ei) => (
                       <span
-                        title={skill.title}
-                        aria-label={skill.title}
-                        style={{ display: "inline-flex", paddingTop: 8 }}
+                        key={`${entry.key}-${index}-${ei}`}
+                        className={styles.skillTile}
+                        title={entry.label}
+                        aria-label={entry.label}
                       >
-                        <Icon name={techIconKey(skill.title)!} size="xl" />
+                        <TechIcon name={entry.key} label={entry.label} size={32} />
                       </span>
-                    ) : null}
-                  </Column>
-                ))}
-              </Column>
+                    ));
+                })}
+              </Row>
             </>
           )}
         </Column>

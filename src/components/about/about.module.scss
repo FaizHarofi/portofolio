@@ -8,6 +8,17 @@
     }
 }
 
+.skillTile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 150ms ease;
+
+    &:hover {
+        transform: translateY(-2px) scale(1.08);
+    }
+}
+
 @media (max-width: breakpoints.$s) {
     .textAlign {
         text-align: center;

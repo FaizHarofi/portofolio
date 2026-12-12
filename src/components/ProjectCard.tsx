@@ -1,17 +1,20 @@
 "use client";
 
-import { techIconKey } from "@/utils/techIcons";
+import { TechIcon } from "@/components/TechIcon";
+import { stackIconName, techIconKey } from "@/utils/techIcons";
 import {
   AvatarGroup,
   Carousel,
   Column,
   Flex,
   Heading,
+  Media,
   Row,
   SmartLink,
-  Tag,
   Text,
 } from "@once-ui-system/core";
+import Link from "next/link";
+import styles from "./ProjectCard.module.scss";
 import { useSiteCopy } from "./SiteDataProvider";
 
 interface ProjectCardProps {
@@ -27,13 +30,6 @@ interface ProjectCardProps {
   link: string;
 }
 
-const clampStyle: React.CSSProperties = {
-  display: "-webkit-box",
-  WebkitBoxOrient: "vertical",
-  WebkitLineClamp: 2,
-  overflow: "hidden",
-};
-
 export const ProjectCard: React.FC<ProjectCardProps> = ({
   href,
   priority,
@@ -48,65 +44,132 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
 }) => {
   const c = useSiteCopy();
 
+  const renderTechIcons = () => {
+    const items = tech.filter((name) => Boolean(stackIconName(name) || techIconKey(name)));
+    if (items.length === 0) return null;
+
+    return (
+      <div className={styles.techRow}>
+        {items.map((name) => (
+          <span
+            key={name}
+            className={styles.techIconOnly}
+            title={name}
+            aria-label={name}
+          >
+            <TechIcon name={name} label={name} size={20} />
+          </span>
+        ))}
+      </div>
+    );
+  };
+
+  if (compact) {
+    return (
+      <article className={styles.card}>
+        {images.length > 1 ? (
+          <Carousel
+            priority={priority}
+            aspectRatio="16 / 10"
+            sizes="(max-width: 960px) 100vw, 480px"
+            items={images.map((image) => ({
+              slide: image,
+              alt: title,
+            }))}
+          />
+        ) : images.length === 1 ? (
+          <Link href={href} className={styles.mediaLink}>
+            <Media
+              priority={priority}
+              aspectRatio="16 / 10"
+              sizes="(max-width: 960px) 100vw, 480px"
+              src={images[0]}
+              alt={title}
+            />
+          </Link>
+        ) : null}
+
+        <div className={styles.body}>
+          {title && (
+            <SmartLink href={href} style={{ width: "fit-content" }}>
+              <Heading as="h3" wrap="balance" variant="heading-strong-l">
+                {title}
+              </Heading>
+            </SmartLink>
+          )}
+
+          {avatars?.length > 0 && <AvatarGroup avatars={avatars} size="s" reverse />}
+
+          {description?.trim() && (
+            <Text className={styles.clamp} variant="body-default-s" onBackground="neutral-weak">
+              {description}
+            </Text>
+          )}
+
+          {renderTechIcons()}
+
+          {(content?.trim() || link) && (
+            <div className={styles.actions}>
+              {content?.trim() && (
+                <SmartLink
+                  suffixIcon="arrowRight"
+                  style={{ margin: "0", width: "fit-content" }}
+                  href={href}
+                >
+                  <Text variant="body-default-s">{c.readCaseStudy}</Text>
+                </SmartLink>
+              )}
+              {link && (
+                <SmartLink
+                  suffixIcon="arrowUpRightFromSquare"
+                  style={{ margin: "0", width: "fit-content" }}
+                  href={link}
+                >
+                  <Text variant="body-default-s">{c.viewProject}</Text>
+                </SmartLink>
+              )}
+            </div>
+          )}
+        </div>
+      </article>
+    );
+  }
+
   return (
-    <Column fillWidth gap={compact ? "12" : "m"}>
+    <Column fillWidth gap="m">
       <Carousel
         priority={priority}
-        aspectRatio={compact ? "16 / 10" : undefined}
-        sizes={compact ? "(max-width: 960px) 100vw, 480px" : "(max-width: 960px) 100vw, 960px"}
+        sizes="(max-width: 960px) 100vw, 960px"
         items={images.map((image) => ({
           slide: image,
           alt: title,
         }))}
       />
       <Flex
-        direction={compact ? "column" : undefined}
         s={{ direction: "column" }}
         fillWidth
-        paddingX={compact ? "0" : "s"}
-        paddingTop={compact ? "4" : "12"}
-        paddingBottom={compact ? "8" : "24"}
-        gap={compact ? "8" : "l"}
+        paddingX="s"
+        paddingTop="12"
+        paddingBottom="24"
+        gap="l"
       >
-        {title &&
-          (compact ? (
-            <SmartLink href={href} style={{ width: "fit-content" }}>
-              <Heading as="h2" wrap="balance" variant="heading-strong-l">
-                {title}
-              </Heading>
-            </SmartLink>
-          ) : (
-            <Flex flex={5}>
-              <Heading as="h2" wrap="balance" variant="heading-strong-xl">
-                {title}
-              </Heading>
-            </Flex>
-          ))}
+        {title && (
+          <Flex flex={5}>
+            <Heading as="h2" wrap="balance" variant="heading-strong-xl">
+              {title}
+            </Heading>
+          </Flex>
+        )}
         {(avatars?.length > 0 || description?.trim() || content?.trim()) && (
-          <Column flex={compact ? undefined : 7} gap={compact ? "8" : "16"}>
-            {avatars?.length > 0 && (
-              <AvatarGroup avatars={avatars} size={compact ? "s" : "m"} reverse />
-            )}
+          <Column flex={7} gap="16">
+            {avatars?.length > 0 && <AvatarGroup avatars={avatars} size="m" reverse />}
             {description?.trim() && (
-              <Text
-                wrap={compact ? undefined : "balance"}
-                style={compact ? clampStyle : undefined}
-                variant="body-default-s"
-                onBackground="neutral-weak"
-              >
+              <Text wrap="balance" variant="body-default-s" onBackground="neutral-weak">
                 {description}
               </Text>
             )}
-            {tech.length > 0 && (
-              <Row gap="8" wrap>
-                {tech.map((name) => (
-                  <Tag key={name} size="s" prefixIcon={techIconKey(name) ?? undefined}>
-                    {name}
-                  </Tag>
-                ))}
-              </Row>
-            )}
-            <Flex gap={compact ? "16" : "24"} wrap>
+            {renderTechIcons()}
+            <Flex gap="24" wrap>
               {content?.trim() && (
                 <SmartLink
                   suffixIcon="arrowRight"

@@ -46,6 +46,12 @@ interface FormState {
   link: string;
 }
 
+function toCleanSlug(value: string): string {
+  return slugify(value, { lowercase: true, separator: "-" })
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 function initialState(post?: PostRow): FormState {
   return {
     title: post?.title ?? "",
@@ -85,14 +91,16 @@ export function PostEditor({ type, initial }: PostEditorProps) {
     setForm((current) => {
       const next = { ...current, [key]: value };
       if (key === "title" && !slugTouched) {
-        next.slug = slugify(value);
+        next.slug = toCleanSlug(value);
       }
       return next;
     });
   };
 
   const messageFor = (code: string) => {
-    if (code.startsWith("duplicate key")) return t("editor.slugTaken");
+    if (code === "duplicate-slug" || code.startsWith("duplicate key")) {
+      return t("editor.slugTaken");
+    }
     switch (code) {
       case "invalid-slug":
         return t("error.invalidSlug");
@@ -103,7 +111,7 @@ export function PostEditor({ type, initial }: PostEditorProps) {
       case "not-found":
         return t("error.notFound");
       default:
-        return t("error.request");
+        return code && code !== "request" ? `${t("error.request")} (${code})` : t("error.request");
     }
   };
 
@@ -116,7 +124,7 @@ export function PostEditor({ type, initial }: PostEditorProps) {
         type,
         status,
         title: form.title,
-        slug: form.slug || slugify(form.title),
+        slug: toCleanSlug(form.slug || form.title),
         subtitle: form.subtitle,
         summary: form.summary,
         tag: form.tag,
@@ -147,6 +155,7 @@ export function PostEditor({ type, initial }: PostEditorProps) {
     } catch (caught) {
       setError(caught instanceof AdminApiError ? messageFor(caught.code) : t("error.request"));
       setSaving(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 

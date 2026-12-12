@@ -108,6 +108,8 @@ export interface Home extends BasePageConfig {
   };
   /** The sub text which appears below the headline */
   subline: React.ReactNode;
+  /** Time window in days for Recent sections on the Home page (0 = all time, default 7) */
+  recentWindowDays?: number;
 }
 
 /**

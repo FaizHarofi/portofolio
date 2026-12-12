@@ -5,6 +5,8 @@ import { getAbout, getHome, getPerson } from "@/lib/data/content";
 import { getPublishedPosts } from "@/lib/data/posts";
 import { getSiteLanguage } from "@/lib/data/settings";
 import { baseURL, copy, routes } from "@/resources";
+import type { SiteLanguage } from "@/types/db.types";
+import { isWithinRecentWindow, normalizeRecentWindowDays } from "@/utils/recentWindow";
 import {
   Avatar,
   Badge,
@@ -16,8 +18,28 @@ import {
   RevealFx,
   Row,
   Schema,
+  SmartLink,
   Text,
 } from "@once-ui-system/core";
+
+export const revalidate = 3600;
+
+function formatAchievementDate(value: string | undefined, language: SiteLanguage) {
+  if (!value) return "";
+  const parts = value.split("-").map(Number);
+  const locale = language === "id" ? "id-ID" : "en-US";
+  if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+    return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString(locale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  }
+  const [year, month] = parts;
+  return year && month
+    ? new Date(year, month - 1).toLocaleDateString(locale, { month: "short", year: "numeric" })
+    : value;
+}
 
 export async function generateMetadata() {
   const home = await getHome();
@@ -32,10 +54,30 @@ export async function generateMetadata() {
 }
 
 export default async function Home() {
-  const c = copy[await getSiteLanguage()];
-  const [home, about, person] = await Promise.all([getHome(), getAbout(), getPerson()]);
-  const postCount = routes["/blog"] ? (await getPublishedPosts("blog")).length : 0;
-  const projectCount = (await getPublishedPosts("project")).length;
+  const language = await getSiteLanguage();
+  const c = copy[language];
+  const [home, about, person, allBlogs, allProjects] = await Promise.all([
+    getHome(),
+    getAbout(),
+    getPerson(),
+    routes["/blog"] ? getPublishedPosts("blog") : Promise.resolve([]),
+    getPublishedPosts("project"),
+  ]);
+
+  const windowDays = normalizeRecentWindowDays(home.recentWindowDays);
+  const recentProjects = allProjects.filter((post) =>
+    isWithinRecentWindow(post.publishedAt ?? post.updatedAt, windowDays),
+  );
+  const recentBlogs = allBlogs.filter((post) =>
+    isWithinRecentWindow(post.publishedAt ?? post.updatedAt, windowDays),
+  );
+  const recentAchievements =
+    about.achievements?.display && about.achievements.items.length > 0
+      ? [...about.achievements.items]
+          .filter((item) => isWithinRecentWindow(item.date, windowDays))
+          .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
+          .slice(0, 3)
+      : [];
 
   return (
     <Column maxWidth="m" gap="xl" paddingY="12" horizontal="center">
@@ -109,12 +151,22 @@ export default async function Home() {
           </RevealFx>
         </Column>
       </Column>
-      {projectCount > 0 && (
-        <RevealFx translateY="16" delay={0.6}>
-          <Projects range={[1, 1]} />
+      {recentProjects.length > 0 && (
+        <RevealFx translateY="16" delay={0.6} fillWidth>
+          <Column fillWidth gap="24" marginBottom="l">
+            <Row fillWidth horizontal="between" vertical="center" wrap gap="12">
+              <Heading as="h2" variant="display-strong-xs">
+                {c.recentProjects}
+              </Heading>
+              <Button href="/project" variant="tertiary" size="s" arrowIcon>
+                {c.viewAllProjects}
+              </Button>
+            </Row>
+            <Projects items={recentProjects} range={[1, 4]} columns="2" compact />
+          </Column>
         </RevealFx>
       )}
-      {routes["/blog"] && postCount > 0 && (
+      {routes["/blog"] && recentBlogs.length > 0 && (
         <Column fillWidth gap="24" marginBottom="l">
           <Row fillWidth paddingRight="64">
             <Line maxWidth={48} />
@@ -126,7 +178,7 @@ export default async function Home() {
               </Heading>
             </Row>
             <Row flex={3} paddingX="20">
-              <Posts range={[1, 2]} columns="2" />
+              <Posts items={recentBlogs} range={[1, 2]} columns="2" />
             </Row>
           </Row>
           <Row fillWidth paddingLeft="64" horizontal="end">
@@ -134,19 +186,63 @@ export default async function Home() {
           </Row>
         </Column>
       )}
-      {projectCount > 1 && <Projects range={[2, 5]} columns="2" compact />}
-      {projectCount > 5 && (
-        <Row fillWidth horizontal="center" marginBottom="l">
-          <Button
-            href="/project"
-            variant="secondary"
-            size="m"
-            data-border="rounded"
-            arrowIcon
-          >
-            {c.viewAllProjects}
-          </Button>
-        </Row>
+      {recentAchievements.length > 0 && (
+        <Column fillWidth gap="20" marginBottom="l">
+          <Row fillWidth horizontal="between" vertical="center" wrap gap="12">
+            <Heading as="h2" variant="display-strong-xs">
+              {c.recentAchievements}
+            </Heading>
+            <Button
+              href={`${about.path}#${encodeURIComponent(c.achievementsSection)}`}
+              variant="tertiary"
+              size="s"
+              arrowIcon
+            >
+              {c.viewAllAchievements}
+            </Button>
+          </Row>
+          <Column fillWidth gap="12">
+            {recentAchievements.map((item, index) => (
+              <Row
+                key={`${item.title}-${index}`}
+                fillWidth
+                padding="16"
+                radius="l"
+                background="surface"
+                border="neutral-alpha-weak"
+                horizontal="between"
+                vertical="center"
+                gap="16"
+                wrap
+              >
+                <Column gap="4" style={{ minWidth: 0, flex: 1 }}>
+                  <Text variant="heading-strong-s">{item.title}</Text>
+                  {item.issuer && (
+                    <Text variant="body-default-xs" onBackground="brand-weak">
+                      {item.issuer}
+                    </Text>
+                  )}
+                </Column>
+                <Row gap="16" vertical="center" wrap>
+                  {item.date && (
+                    <Text variant="body-default-xs" onBackground="neutral-weak">
+                      {formatAchievementDate(item.date, language)}
+                    </Text>
+                  )}
+                  {item.link && (
+                    <SmartLink
+                      href={item.link}
+                      suffixIcon="arrowUpRightFromSquare"
+                      style={{ margin: "0", width: "fit-content" }}
+                    >
+                      <Text variant="body-default-xs">{c.viewCredential}</Text>
+                    </SmartLink>
+                  )}
+                </Row>
+              </Row>
+            ))}
+          </Column>
+        </Column>
       )}
       <Mailchimp />
     </Column>

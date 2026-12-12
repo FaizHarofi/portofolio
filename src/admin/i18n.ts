@@ -220,7 +220,7 @@ const id = {
   "about.emptyAchievementItem": "Belum ada pencapaian atau sertifikasi.",
   "about.achievementTitle": "Judul pencapaian / sertifikat",
   "about.achievementIssuer": "Penyelenggara / penerbit",
-  "about.achievementDate": "Bulan & tahun",
+  "about.achievementDate": "Tanggal",
   "about.achievementLink": "Link kredensial (opsional)",
   "about.achievementImage": "Gambar sertifikat (opsional)",
 
@@ -287,6 +287,15 @@ const id = {
   "settings.homeHeroHint":
     "Teks hero halaman utama: badge, headline, dan subline. Tanda formatting (mis. tebal) tidak didukung, teks ditampilkan apa adanya.",
   "settings.badgeText": "Teks badge",
+  "settings.recentWindow": "Rentang waktu Recent (Home)",
+  "settings.recentWindowHint":
+    "Hanya menampilkan proyek, blog, dan pencapaian dalam rentang waktu ini di halaman utama. Jika kosong, bagian tersebut disembunyikan.",
+  "settings.window7": "7 hari",
+  "settings.window30": "30 hari",
+  "settings.window90": "3 bulan",
+  "settings.window180": "6 bulan",
+  "settings.window365": "1 tahun",
+  "settings.windowAll": "Semua",
   "settings.language": "Bahasa",
   "settings.languageHint": "Satu bahasa untuk panel admin dan seluruh teks halaman publik.",
   "settings.firstName": "Nama depan",
@@ -538,7 +547,7 @@ const en: Record<TranslationKey, string> = {
   "about.emptyAchievementItem": "No achievements or certifications yet.",
   "about.achievementTitle": "Achievement / certificate title",
   "about.achievementIssuer": "Issuer / organizer",
-  "about.achievementDate": "Month & year",
+  "about.achievementDate": "Date",
   "about.achievementLink": "Credential URL (optional)",
   "about.achievementImage": "Certificate image (optional)",
 
@@ -605,6 +614,15 @@ const en: Record<TranslationKey, string> = {
   "settings.homeHeroHint":
     "Home hero text: badge, headline, and subline. Formatting (bold, links) is not supported — the text is shown as plain text.",
   "settings.badgeText": "Badge text",
+  "settings.recentWindow": "Recent time window (Home)",
+  "settings.recentWindowHint":
+    "Only shows projects, blog posts, and achievements within this window on the home page. Empty sections stay hidden.",
+  "settings.window7": "7 days",
+  "settings.window30": "30 days",
+  "settings.window90": "3 months",
+  "settings.window180": "6 months",
+  "settings.window365": "1 year",
+  "settings.windowAll": "All time",
   "settings.language": "Language",
   "settings.languageHint": "One language for the admin panel and all public page text.",
   "settings.firstName": "First name",

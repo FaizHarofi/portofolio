@@ -16,10 +16,10 @@ import {
   Switch,
   Textarea,
 } from "@/admin/ui";
-import { techStackIcons } from "@/resources/icons";
+import { TechIcon } from "@/components/TechIcon";
 import type { About } from "@/types";
 import type { AdminLanguage } from "@/types/db.types";
-import { techIconKey } from "@/utils/techIcons";
+import { TECH_ICON_SUGGESTIONS, stackIconName, techIconKey } from "@/utils/techIcons";
 import { AlertCircle, Check, ChevronDown, Image as ImageIcon, Plus, Save, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type MouseEvent, type ReactNode, useState } from "react";
@@ -52,8 +52,16 @@ function lines(value: readonly ReactNode[] | undefined): string {
 
 function monthLabel(value: string | undefined, language: AdminLanguage): string {
   if (!value) return "";
-  const [year, month] = value.split("-").map(Number);
+  const parts = value.split("-").map(Number);
   const locale = language === "id" ? "id-ID" : "en-US";
+  if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+    return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString(locale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  }
+  const [year, month] = parts;
   return year && month
     ? new Date(year, month - 1).toLocaleDateString(locale, { month: "short", year: "numeric" })
     : value;
@@ -260,7 +268,7 @@ export function AboutEditor({ initial }: AboutEditorProps) {
   return (
     <div className="sa-stack">
       <datalist id="icon-suggestions-about">
-        {Object.keys(techStackIcons).map((slug) => (
+        {TECH_ICON_SUGGESTIONS.map((slug) => (
           <option key={slug} value={slug} />
         ))}
       </datalist>
@@ -846,7 +854,7 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                             <Input
                               id={`ach-date-${index}`}
                               compact
-                              type="month"
+                              type="date"
                               value={item.date ?? ""}
                               onChange={(event) =>
                                 patchAchievement(index, { date: event.target.value })
@@ -957,16 +965,8 @@ export function AboutEditor({ initial }: AboutEditorProps) {
           ) : (
             <div className="sa-stack-sm">
               {about.technical.skills.map((skill, index) => {
-                const iconKey =
-                  (skill.title && skill.title in techStackIcons
-                    ? skill.title
-                    : techIconKey(skill.title)) ??
-                  skill.tags?.[0]?.icon ??
-                  null;
-                const SkillIcon =
-                  iconKey && iconKey in techStackIcons
-                    ? techStackIcons[iconKey as keyof typeof techStackIcons]
-                    : null;
+                const iconTarget = skill.title || skill.tags?.[0]?.icon || skill.tags?.[0]?.name || "";
+                const hasPreview = Boolean(stackIconName(iconTarget) || techIconKey(iconTarget));
 
                 return (
                   <div key={index} className="sa-accordion-item">
@@ -978,7 +978,7 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                         onClick={() => toggleSkill(index)}
                       >
                         <span className="sa-avatar sa-avatar--sm">
-                          {SkillIcon ? <SkillIcon size={16} /> : "#"}
+                          {hasPreview ? <TechIcon name={iconTarget} size={18} /> : "#"}
                         </span>
                         <span
                           className="sa-text-sm sa-truncate"
@@ -1023,10 +1023,12 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                             }
                           />
                         </Field>
-                        {SkillIcon && (
+                        {hasPreview && (
                           <div className="sa-row" style={{ gap: 8 }}>
-                            <SkillIcon size={24} />
-                            <span className="sa-text-xs sa-muted">{iconKey}</span>
+                            <TechIcon name={iconTarget} size={26} />
+                            <span className="sa-text-xs sa-muted">
+                              {stackIconName(iconTarget) ?? techIconKey(iconTarget)}
+                            </span>
                           </div>
                         )}
                       </div>

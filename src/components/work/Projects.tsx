@@ -1,10 +1,11 @@
 import { ProjectCard } from "@/components";
-import { getPublishedPosts } from "@/lib/data/posts";
+import { type Post, getPublishedPosts } from "@/lib/data/posts";
 import { parseTechList } from "@/utils/techIcons";
 import { Grid } from "@once-ui-system/core";
 import type { ReactNode } from "react";
 
 interface ProjectsProps {
+  items?: Post[];
   range?: [number, number?];
   columns?: "1" | "2";
   compact?: boolean;
@@ -13,13 +14,14 @@ interface ProjectsProps {
 }
 
 export async function Projects({
+  items,
   range,
   columns = "1",
   compact = false,
   exclude,
   fallback,
 }: ProjectsProps) {
-  let allProjects = await getPublishedPosts("project");
+  let allProjects = items ?? (await getPublishedPosts("project"));
 
   if (exclude && exclude.length > 0) {
     allProjects = allProjects.filter((post) => !exclude.includes(post.slug));
@@ -41,7 +43,14 @@ export async function Projects({
         : [];
 
   return (
-    <Grid columns={columns} s={{ columns: 1 }} fillWidth marginBottom="40" paddingX="l" gap="24">
+    <Grid
+      columns={columns}
+      s={{ columns: 1 }}
+      fillWidth
+      marginBottom={compact ? "0" : "40"}
+      paddingX={compact ? "0" : "l"}
+      gap="20"
+    >
       {displayedProjects.map((post, index) => (
         <ProjectCard
           priority={index < 2}

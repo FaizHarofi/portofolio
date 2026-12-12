@@ -30,8 +30,11 @@ export interface SiteCopy {
   latestFromBlog: string;
   earlierPosts: string;
   recentPosts: string;
+  recentProjects: string;
+  recentAchievements: string;
   relatedProjects: string;
   viewAllProjects: string;
+  viewAllAchievements: string;
   scheduleCall: string;
   readCaseStudy: string;
   viewProject: string;
@@ -90,8 +93,11 @@ export const copy: Record<SiteLanguage, SiteCopy> = {
     latestFromBlog: "Terbaru dari blog",
     earlierPosts: "Tulisan sebelumnya",
     recentPosts: "Tulisan lainnya",
+    recentProjects: "Proyek terbaru",
+    recentAchievements: "Pencapaian terbaru",
     relatedProjects: "Proyek lainnya",
     viewAllProjects: "Lihat semua proyek",
+    viewAllAchievements: "Lihat semua",
     scheduleCall: "Jadwalkan percakapan",
     readCaseStudy: "Baca studi kasus",
     viewProject: "Lihat proyek",
@@ -148,8 +154,11 @@ export const copy: Record<SiteLanguage, SiteCopy> = {
     latestFromBlog: "Latest from the blog",
     earlierPosts: "Earlier posts",
     recentPosts: "Recent posts",
+    recentProjects: "Recent projects",
+    recentAchievements: "Recent achievements",
     relatedProjects: "Related projects",
     viewAllProjects: "View all projects",
+    viewAllAchievements: "View all",
     scheduleCall: "Schedule a call",
     readCaseStudy: "Read case study",
     viewProject: "View project",
