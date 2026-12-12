@@ -109,9 +109,7 @@ export const getHome = cache(async (): Promise<Home> => {
       `Portfolio website showcasing my work as a ${effectivePerson.role}`,
     // Same for the subline: the seed quotes the seed person and is only kept as
     // a plain string, because the JSX version carries that stale name.
-    subline:
-      storedText("subline") ||
-      `I'm ${effectivePerson.firstName}, a ${effectivePerson.role.toLowerCase()} at ONCE UI, where I craft intuitive user experiences. After hours, I build my own projects.`,
+    subline: storedText("subline") || copy[language].homeSubline,
     headline: typeof merged.headline === "string" ? singleLine(merged.headline) : merged.headline,
     featured: {
       ...merged.featured,

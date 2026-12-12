@@ -246,6 +246,10 @@ const about: About = {
       },
     ],
   },
+  achievements: {
+    display: false,
+    items: [],
+  },
 };
 
 const blog: Blog = {

@@ -134,7 +134,20 @@ export default async function Home() {
           </Row>
         </Column>
       )}
-      {projectCount > 1 && <Projects range={[2]} columns="2" compact />}
+      {projectCount > 1 && <Projects range={[2, 5]} columns="2" compact />}
+      {projectCount > 5 && (
+        <Row fillWidth horizontal="center" marginBottom="l">
+          <Button
+            href="/project"
+            variant="secondary"
+            size="m"
+            data-border="rounded"
+            arrowIcon
+          >
+            {c.viewAllProjects}
+          </Button>
+        </Row>
+      )}
       <Mailchimp />
     </Column>
   );

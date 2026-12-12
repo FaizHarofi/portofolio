@@ -23,6 +23,7 @@ export interface SiteCopy {
   introSection: string;
   workSection: string;
   studiesSection: string;
+  achievementsSection: string;
   skillsSection: string;
 
   featuredWork: string;
@@ -30,9 +31,21 @@ export interface SiteCopy {
   earlierPosts: string;
   recentPosts: string;
   relatedProjects: string;
+  viewAllProjects: string;
   scheduleCall: string;
   readCaseStudy: string;
   viewProject: string;
+  viewCredential: string;
+  present: string;
+
+  galleryFilterAll: string;
+  galleryFilterImages: string;
+  galleryFilterVideos: string;
+  galleryEmptyImages: string;
+  galleryEmptyVideos: string;
+  galleryEmptyMedia: string;
+  galleryVideoBadge: string;
+  galleryClosePreview: string;
 
   emptyBlog: string;
   emptyBlogHint: string;
@@ -70,6 +83,7 @@ export const copy: Record<SiteLanguage, SiteCopy> = {
     introSection: "Pengantar",
     workSection: "Pengalaman Kerja",
     studiesSection: "Pendidikan",
+    achievementsSection: "Pencapaian & Sertifikasi",
     skillsSection: "Keahlian Teknis",
 
     featuredWork: "Unggulan",
@@ -77,9 +91,21 @@ export const copy: Record<SiteLanguage, SiteCopy> = {
     earlierPosts: "Tulisan sebelumnya",
     recentPosts: "Tulisan lainnya",
     relatedProjects: "Proyek lainnya",
+    viewAllProjects: "Lihat semua proyek",
     scheduleCall: "Jadwalkan percakapan",
     readCaseStudy: "Baca studi kasus",
     viewProject: "Lihat proyek",
+    viewCredential: "Lihat kredensial",
+    present: "Saat ini",
+
+    galleryFilterAll: "Semua",
+    galleryFilterImages: "Gambar",
+    galleryFilterVideos: "Video",
+    galleryEmptyImages: "Belum ada gambar.",
+    galleryEmptyVideos: "Belum ada video.",
+    galleryEmptyMedia: "Belum ada media.",
+    galleryVideoBadge: "Video",
+    galleryClosePreview: "Tutup pratinjau",
 
     emptyBlog: "Belum ada tulisan",
     emptyBlogHint: "Tulisan pertama akan muncul di sini.",
@@ -115,6 +141,7 @@ export const copy: Record<SiteLanguage, SiteCopy> = {
     introSection: "Introduction",
     workSection: "Work Experience",
     studiesSection: "Studies",
+    achievementsSection: "Achievements & Certifications",
     skillsSection: "Technical skills",
 
     featuredWork: "Featured work",
@@ -122,14 +149,26 @@ export const copy: Record<SiteLanguage, SiteCopy> = {
     earlierPosts: "Earlier posts",
     recentPosts: "Recent posts",
     relatedProjects: "Related projects",
+    viewAllProjects: "View all projects",
     scheduleCall: "Schedule a call",
     readCaseStudy: "Read case study",
     viewProject: "View project",
+    viewCredential: "View credential",
+    present: "Present",
+
+    galleryFilterAll: "All",
+    galleryFilterImages: "Images",
+    galleryFilterVideos: "Videos",
+    galleryEmptyImages: "No images yet.",
+    galleryEmptyVideos: "No videos yet.",
+    galleryEmptyMedia: "No media yet.",
+    galleryVideoBadge: "Video",
+    galleryClosePreview: "Close preview",
 
     emptyBlog: "No posts yet",
-    emptyBlogHint: "First post will coming soon.",
+    emptyBlogHint: "First post is coming soon.",
     emptyProjects: "No projects yet",
-    emptyProjectsHint: "First project will coming soon.",
+    emptyProjectsHint: "First project is coming soon.",
     emptyGallery: "No images yet",
     emptyGalleryHint: "The gallery is still empty.",
     emptyExperience: "No experience yet.",

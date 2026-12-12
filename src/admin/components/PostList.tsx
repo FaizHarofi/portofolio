@@ -3,10 +3,11 @@
 import { useI18n } from "@/admin/I18nProvider";
 import { AdminApiError, deletePost, setPostStatus } from "@/admin/api";
 import type { TranslationKey } from "@/admin/i18n";
+import { Alert, Badge, Button, Card, CardContent, Input } from "@/admin/ui";
 import type { PostRow } from "@/types/db.types";
 import { formatDate } from "@/utils/formatDate";
-import { Button, Column, Heading, Input, Row, Tag, Text } from "@once-ui-system/core";
-import Link from "next/link";
+import classNames from "classnames";
+import { AlertCircle, Eye, EyeOff, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -28,19 +29,23 @@ export function PostList({
   const { t, language } = useI18n();
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">("all");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Post waiting for a Yes in the delete confirm dialog.
   const [pendingDelete, setPendingDelete] = useState<AdminPost | null>(null);
+
+  const isProject = basePath === "/admin/project";
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return posts;
-    return posts.filter(
-      (post) =>
-        post.title.toLowerCase().includes(needle) || post.slug.toLowerCase().includes(needle),
-    );
-  }, [posts, query]);
+    return posts.filter((post) => {
+      if (statusFilter !== "all" && post.status !== statusFilter) return false;
+      if (!needle) return true;
+      return (
+        post.title.toLowerCase().includes(needle) || post.slug.toLowerCase().includes(needle)
+      );
+    });
+  }, [posts, query, statusFilter]);
 
   const run = async (id: string, action: () => Promise<unknown>) => {
     setBusyId(id);
@@ -59,10 +64,6 @@ export function PostList({
     }
   };
 
-  const handleDelete = (post: AdminPost) => {
-    setPendingDelete(post);
-  };
-
   const confirmDelete = async () => {
     if (!pendingDelete) return;
     const post = pendingDelete;
@@ -76,109 +77,162 @@ export function PostList({
   };
 
   return (
-    <Column fillWidth gap="16">
-      <Column fillWidth gap="4">
-        <Heading variant="display-strong-s">{t(titleKey)}</Heading>
-      </Column>
-      <Row fillWidth gap="12" vertical="center" wrap>
-        <Column fillWidth style={{ minWidth: "16rem", maxWidth: "24rem" }}>
-          <Input
-            id="post-search"
-            label={t("common.search")}
-            placeholder={t("blog.searchPlaceholder")}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </Column>
-        <Button href={`${basePath}/new`} prefixIcon="plus">
+    <div className="sa-stack">
+      <div className="sa-page-header">
+        <div>
+          <h1 className="sa-page-title">{t(titleKey)}</h1>
+          <p className="sa-page-subtitle">
+            {posts.length} {t("dashboard.itemsUnit")}
+          </p>
+        </div>
+        <Button href={`${basePath}/new`}>
+          <Plus />
           {t("common.create")}
         </Button>
-      </Row>
+      </div>
 
       {error && (
-        <Text variant="body-default-s" onBackground="danger-strong">
-          {error}
-        </Text>
+        <Alert variant="destructive" icon={<AlertCircle />}>
+          <span>{error}</span>
+        </Alert>
       )}
 
-      {filtered.length === 0 ? (
-        <Text variant="body-default-m" onBackground="neutral-weak">
-          {t("blog.empty")}
-        </Text>
-      ) : (
-        <Column fillWidth gap="8">
-          <Row
-            fillWidth
-            gap="12"
-            paddingX="12"
-            paddingY="8"
-            vertical="center"
-            hide
-            s={{ hide: false }}
-          >
-            <Text variant="label-strong-xs" onBackground="neutral-weak">
-              {t("common.title")}
-            </Text>
-          </Row>
+      <Card>
+        <CardContent style={{ paddingTop: 18 }}>
+          <div className="sa-stack">
+            <div className="sa-row-between">
+              <div style={{ width: "100%", maxWidth: 300 }}>
+                <Input
+                  id="post-search"
+                  compact
+                  placeholder={t("blog.searchPlaceholder")}
+                  value={query}
+                  prefixIcon={<Search />}
+                  suffixAction={
+                    query.length > 0 ? (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={t("table.clear")}
+                        onClick={() => setQuery("")}
+                      >
+                        <X />
+                      </Button>
+                    ) : undefined
+                  }
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </div>
+              <div className="sa-tabs-list">
+                {(["all", "published", "draft"] as const).map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    className={classNames(
+                      "sa-tabs-trigger",
+                      statusFilter === status && "sa-tabs-trigger--active",
+                    )}
+                    onClick={() => setStatusFilter(status)}
+                  >
+                    {status === "all"
+                      ? t("dashboard.all")
+                      : status === "published"
+                        ? t("dashboard.published")
+                        : t("dashboard.drafts")}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-          {filtered.map((post) => (
-            <Row
-              key={post.id}
-              fillWidth
-              gap="12"
-              padding="12"
-              background="surface"
-              border="neutral-alpha-weak"
-              radius="m"
-              vertical="center"
-              horizontal="between"
-              wrap
-              s={{ direction: "column", vertical: "start" }}
-            >
-              <Column fillWidth minWidth="0" gap="2">
-                <Row gap="8" vertical="center" wrap>
-                  <Text variant="body-default-m" weight="strong" truncate>
-                    {post.title}
-                  </Text>
-                  <Tag size="s" variant={post.status === "published" ? "success" : "neutral"}>
-                    {post.status === "published" ? t("dashboard.published") : t("dashboard.drafts")}
-                  </Tag>
-                </Row>
-                <Text variant="body-default-xs" onBackground="neutral-weak">
-                  /{post.type === "project" ? "work" : "blog"}/{post.slug} ·{" "}
-                  {formatDate(post.published_at || post.updated_at, false, language)}
-                </Text>
-              </Column>
-
-              <Row gap="8" fitWidth wrap>
-                <Button size="s" variant="secondary" href={`${basePath}/${post.id}`}>
-                  {t("common.edit")}
-                </Button>
-                <Button
-                  size="s"
-                  variant="tertiary"
-                  disabled={busyId === post.id}
-                  onClick={() => handleStatus(post)}
-                >
-                  {post.status === "published" ? t("blog.unpublish") : t("blog.publish")}
-                </Button>
-                <Button
-                  size="s"
-                  variant="danger"
-                  disabled={busyId === post.id}
-                  onClick={() => handleDelete(post)}
-                >
-                  {busyId === post.id ? t("common.deleting") : t("common.delete")}
-                </Button>
-              </Row>
-            </Row>
-          ))}
-        </Column>
-      )}
-
-      <Link href={`${basePath}/new`} hidden>
-        {t("common.create")}
-      </Link>
+            <div className="sa-table-wrap">
+              <table className="sa-table">
+                <thead>
+                  <tr>
+                    <th>{t("common.title")}</th>
+                    <th>{t("common.status")}</th>
+                    <th>{t("common.date")}</th>
+                    <th style={{ textAlign: "right" }}>{t("common.actions")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} style={{ textAlign: "center", padding: "36px 16px" }}>
+                        <span className="sa-muted">
+                          {isProject ? t("projects.empty") : t("blog.empty")}
+                        </span>
+                      </td>
+                    </tr>
+                  ) : (
+                    filtered.map((post) => (
+                      <tr key={post.id}>
+                        <td>
+                          <div className="sa-stack-xs" style={{ minWidth: 180 }}>
+                            <span style={{ fontWeight: 500 }}>{post.title}</span>
+                            <span className="sa-text-xs sa-muted">
+                              /{post.type === "project" ? "project" : "blog"}/{post.slug}
+                            </span>
+                          </div>
+                        </td>
+                        <td>
+                          <Badge variant={post.status === "published" ? "success" : "warning"}>
+                            <span
+                              className={classNames(
+                                "sa-dot",
+                                post.status === "published" ? "sa-dot--green" : "sa-dot--yellow",
+                              )}
+                            />
+                            {post.status === "published"
+                              ? t("dashboard.published")
+                              : t("dashboard.drafts")}
+                          </Badge>
+                        </td>
+                        <td>
+                          <span className="sa-text-xs sa-muted">
+                            {formatDate(post.published_at || post.updated_at, false, language)}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: "right" }}>
+                          <div
+                            className="sa-row-wrap"
+                            style={{ justifyContent: "flex-end", gap: 6 }}
+                          >
+                            <Button size="sm" variant="outline" href={`${basePath}/${post.id}`}>
+                              <Pencil />
+                              {t("common.edit")}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={busyId === post.id}
+                              onClick={() => handleStatus(post)}
+                            >
+                              {post.status === "published" ? <EyeOff /> : <Eye />}
+                              {post.status === "published"
+                                ? t("blog.unpublish")
+                                : t("blog.publish")}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              style={{ color: "var(--sa-destructive)" }}
+                              disabled={busyId === post.id}
+                              aria-label={t("common.delete")}
+                              onClick={() => setPendingDelete(post)}
+                            >
+                              <Trash2 />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <ConfirmDialog
         isOpen={pendingDelete !== null}
@@ -187,6 +241,6 @@ export function PostList({
         onConfirm={confirmDelete}
         onCancel={() => setPendingDelete(null)}
       />
-    </Column>
+    </div>
   );
 }

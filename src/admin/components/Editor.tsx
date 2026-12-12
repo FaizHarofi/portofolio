@@ -1,11 +1,35 @@
 "use client";
 
-import type { JSONContent } from "@tiptap/core";
-import { Button, Column, IconButton, Line, Row, Text } from "@once-ui-system/core";
-import { EditorContent, useEditor } from "@tiptap/react";
-import { useEffect, useState } from "react";
 import { useI18n } from "@/admin/I18nProvider";
 import { createExtensions } from "@/admin/editor";
+import { Button, Separator } from "@/admin/ui";
+import type { JSONContent } from "@tiptap/core";
+import { EditorContent, useEditor } from "@tiptap/react";
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  Code,
+  Code2,
+  Heading1,
+  Heading2,
+  Heading3,
+  Image as ImageIcon,
+  Italic,
+  Link2,
+  List,
+  ListChecks,
+  ListOrdered,
+  Quote,
+  Redo2,
+  Strikethrough,
+  Table,
+  Underline,
+  Undo2,
+} from "lucide-react";
+import type React from "react";
+import { useEffect, useState } from "react";
 import { MediaPicker } from "./MediaPicker";
 
 interface EditorProps {
@@ -36,216 +60,198 @@ export function Editor({ value, onChange }: EditorProps) {
     };
   }, [editor]);
 
-  const mark = (key: string, icon: string, label: string, run: () => void, active: boolean) => (
-    <IconButton
+  const mark = (
+    key: string,
+    icon: React.ReactNode,
+    label: string,
+    run: () => void,
+    active: boolean,
+  ) => (
+    <Button
       key={key}
       type="button"
-      icon={icon}
-      size="s"
+      size="icon-sm"
       variant={active ? "secondary" : "ghost"}
-      tooltip={label}
+      title={label}
+      aria-label={label}
       disabled={!editor}
       onClick={run}
-    />
-  );
-
-  const toolbar = (
-    <Row
-      fillWidth
-      gap="4"
-      wrap
-      vertical="center"
-      paddingX="8"
-      paddingY="8"
-      borderBottom="neutral-alpha-weak"
     >
-      {mark("undo", "undo", "Undo", () => editor?.chain().focus().undo().run(), false)}
-      {mark("redo", "redo", "Redo", () => editor?.chain().focus().redo().run(), false)}
-
-      <Line background="neutral-alpha-medium" vert maxHeight="20" />
-
-      {mark(
-        "h1",
-        "heading1",
-        "H1",
-        () => editor?.chain().focus().toggleHeading({ level: 1 }).run(),
-        editor?.isActive("heading", { level: 1 }) ?? false,
-      )}
-      {mark(
-        "h2",
-        "heading2",
-        "H2",
-        () => editor?.chain().focus().toggleHeading({ level: 2 }).run(),
-        editor?.isActive("heading", { level: 2 }) ?? false,
-      )}
-      {mark(
-        "h3",
-        "heading3",
-        "H3",
-        () => editor?.chain().focus().toggleHeading({ level: 3 }).run(),
-        editor?.isActive("heading", { level: 3 }) ?? false,
-      )}
-
-      <Line background="neutral-alpha-medium" vert maxHeight="20" />
-
-      {mark(
-        "bold",
-        "bold",
-        "Bold",
-        () => editor?.chain().focus().toggleBold().run(),
-        editor?.isActive("bold") ?? false,
-      )}
-      {mark(
-        "italic",
-        "italic",
-        "Italic",
-        () => editor?.chain().focus().toggleItalic().run(),
-        editor?.isActive("italic") ?? false,
-      )}
-      {mark(
-        "underline",
-        "underline",
-        "Underline",
-        () => editor?.chain().focus().toggleUnderline().run(),
-        editor?.isActive("underline") ?? false,
-      )}
-      {mark(
-        "strike",
-        "strikethrough",
-        "Strike",
-        () => editor?.chain().focus().toggleStrike().run(),
-        editor?.isActive("strike") ?? false,
-      )}
-      {mark(
-        "code",
-        "code",
-        "Code",
-        () => editor?.chain().focus().toggleCode().run(),
-        editor?.isActive("code") ?? false,
-      )}
-
-      <Line background="neutral-alpha-medium" vert maxHeight="20" />
-
-      {mark(
-        "bullet",
-        "listUnordered",
-        t("editor.bulletList"),
-        () => editor?.chain().focus().toggleBulletList().run(),
-        editor?.isActive("bulletList") ?? false,
-      )}
-      {mark(
-        "ordered",
-        "listOrdered",
-        t("editor.orderedList"),
-        () => editor?.chain().focus().toggleOrderedList().run(),
-        editor?.isActive("orderedList") ?? false,
-      )}
-      {mark(
-        "task",
-        "listCheck",
-        t("editor.taskList"),
-        () => editor?.chain().focus().toggleTaskList().run(),
-        editor?.isActive("taskList") ?? false,
-      )}
-      {mark(
-        "quote",
-        "quote",
-        t("editor.blockquote"),
-        () => editor?.chain().focus().toggleBlockquote().run(),
-        editor?.isActive("blockquote") ?? false,
-      )}
-      {mark(
-        "codeblock",
-        "code",
-        t("editor.codeBlock"),
-        () => editor?.chain().focus().toggleCodeBlock().run(),
-        editor?.isActive("codeBlock") ?? false,
-      )}
-
-      <Line background="neutral-alpha-medium" vert maxHeight="20" />
-
-      {mark(
-        "left",
-        "alignLeft",
-        "Left",
-        () => editor?.chain().focus().setTextAlign("left").run(),
-        editor?.isActive({ textAlign: "left" }) ?? false,
-      )}
-      {mark(
-        "center",
-        "alignCenter",
-        "Center",
-        () => editor?.chain().focus().setTextAlign("center").run(),
-        editor?.isActive({ textAlign: "center" }) ?? false,
-      )}
-      {mark(
-        "right",
-        "alignRight",
-        "Right",
-        () => editor?.chain().focus().setTextAlign("right").run(),
-        editor?.isActive({ textAlign: "right" }) ?? false,
-      )}
-
-      <Line background="neutral-alpha-medium" vert maxHeight="20" />
-
-      <IconButton
-        type="button"
-        icon="link"
-        size="s"
-        variant={editor?.isActive("link") ? "secondary" : "ghost"}
-        tooltip={t("editor.link")}
-        disabled={!editor}
-        onClick={() => {
-          if (!editor) return;
-          const previous = (editor.getAttributes("link").href as string | undefined) ?? "";
-          const url = window.prompt(t("editor.linkUrl"), previous || "https://");
-          if (url === null) return;
-          if (url === "") {
-            editor.chain().focus().extendMarkRange("link").unsetLink().run();
-            return;
-          }
-          editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
-        }}
-      />
-      <IconButton
-        type="button"
-        icon="image"
-        size="s"
-        variant="ghost"
-        tooltip={t("editor.insertImage")}
-        disabled={!editor}
-        onClick={() => setPickerOpen(true)}
-      />
-      <IconButton
-        type="button"
-        icon="table"
-        size="s"
-        variant="ghost"
-        tooltip={t("editor.table")}
-        disabled={!editor}
-        onClick={() =>
-          editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
-        }
-      />
-    </Row>
+      {icon}
+    </Button>
   );
 
   return (
-    <Column fillWidth>
-      {toolbar}
-      <Column
-        fillWidth
-        background="page"
-        borderBottom="neutral-alpha-weak"
-        padding="16"
-        style={{
-          minHeight: "20rem",
-          borderBottomLeftRadius: "var(--radius-m)",
-          borderBottomRightRadius: "var(--radius-m)",
-        }}
-      >
-        <EditorContent editor={editor} className="rich-text" />
-      </Column>
+    <div className="sa-stack-xs">
+      <div className="sa-editor-wrap">
+        <div className="sa-editor-toolbar">
+          {mark("undo", <Undo2 />, "Undo", () => editor?.chain().focus().undo().run(), false)}
+          {mark("redo", <Redo2 />, "Redo", () => editor?.chain().focus().redo().run(), false)}
+
+          <Separator orientation="vertical" />
+
+          {mark(
+            "h1",
+            <Heading1 />,
+            "H1",
+            () => editor?.chain().focus().toggleHeading({ level: 1 }).run(),
+            editor?.isActive("heading", { level: 1 }) ?? false,
+          )}
+          {mark(
+            "h2",
+            <Heading2 />,
+            "H2",
+            () => editor?.chain().focus().toggleHeading({ level: 2 }).run(),
+            editor?.isActive("heading", { level: 2 }) ?? false,
+          )}
+          {mark(
+            "h3",
+            <Heading3 />,
+            "H3",
+            () => editor?.chain().focus().toggleHeading({ level: 3 }).run(),
+            editor?.isActive("heading", { level: 3 }) ?? false,
+          )}
+
+          <Separator orientation="vertical" />
+
+          {mark(
+            "bold",
+            <Bold />,
+            "Bold",
+            () => editor?.chain().focus().toggleBold().run(),
+            editor?.isActive("bold") ?? false,
+          )}
+          {mark(
+            "italic",
+            <Italic />,
+            "Italic",
+            () => editor?.chain().focus().toggleItalic().run(),
+            editor?.isActive("italic") ?? false,
+          )}
+          {mark(
+            "underline",
+            <Underline />,
+            "Underline",
+            () => editor?.chain().focus().toggleUnderline().run(),
+            editor?.isActive("underline") ?? false,
+          )}
+          {mark(
+            "strike",
+            <Strikethrough />,
+            "Strike",
+            () => editor?.chain().focus().toggleStrike().run(),
+            editor?.isActive("strike") ?? false,
+          )}
+          {mark(
+            "code",
+            <Code />,
+            "Code",
+            () => editor?.chain().focus().toggleCode().run(),
+            editor?.isActive("code") ?? false,
+          )}
+
+          <Separator orientation="vertical" />
+
+          {mark(
+            "bullet",
+            <List />,
+            t("editor.bulletList"),
+            () => editor?.chain().focus().toggleBulletList().run(),
+            editor?.isActive("bulletList") ?? false,
+          )}
+          {mark(
+            "ordered",
+            <ListOrdered />,
+            t("editor.orderedList"),
+            () => editor?.chain().focus().toggleOrderedList().run(),
+            editor?.isActive("orderedList") ?? false,
+          )}
+          {mark(
+            "task",
+            <ListChecks />,
+            t("editor.taskList"),
+            () => editor?.chain().focus().toggleTaskList().run(),
+            editor?.isActive("taskList") ?? false,
+          )}
+          {mark(
+            "quote",
+            <Quote />,
+            t("editor.blockquote"),
+            () => editor?.chain().focus().toggleBlockquote().run(),
+            editor?.isActive("blockquote") ?? false,
+          )}
+          {mark(
+            "codeblock",
+            <Code2 />,
+            t("editor.codeBlock"),
+            () => editor?.chain().focus().toggleCodeBlock().run(),
+            editor?.isActive("codeBlock") ?? false,
+          )}
+
+          <Separator orientation="vertical" />
+
+          {mark(
+            "left",
+            <AlignLeft />,
+            "Left",
+            () => editor?.chain().focus().setTextAlign("left").run(),
+            editor?.isActive({ textAlign: "left" }) ?? false,
+          )}
+          {mark(
+            "center",
+            <AlignCenter />,
+            "Center",
+            () => editor?.chain().focus().setTextAlign("center").run(),
+            editor?.isActive({ textAlign: "center" }) ?? false,
+          )}
+          {mark(
+            "right",
+            <AlignRight />,
+            "Right",
+            () => editor?.chain().focus().setTextAlign("right").run(),
+            editor?.isActive({ textAlign: "right" }) ?? false,
+          )}
+
+          <Separator orientation="vertical" />
+
+          {mark(
+            "link",
+            <Link2 />,
+            t("editor.link"),
+            () => {
+              if (!editor) return;
+              const previous = (editor.getAttributes("link").href as string | undefined) ?? "";
+              const url = window.prompt(t("editor.linkUrl"), previous || "https://");
+              if (url === null) return;
+              if (url === "") {
+                editor.chain().focus().extendMarkRange("link").unsetLink().run();
+                return;
+              }
+              editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+            },
+            editor?.isActive("link") ?? false,
+          )}
+          {mark(
+            "image",
+            <ImageIcon />,
+            t("editor.insertImage"),
+            () => setPickerOpen(true),
+            false,
+          )}
+          {mark(
+            "table",
+            <Table />,
+            t("editor.table"),
+            () =>
+              editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+            false,
+          )}
+        </div>
+
+        <div className="sa-editor-body">
+          <EditorContent editor={editor} className="rich-text" />
+        </div>
+      </div>
 
       <MediaPicker
         isOpen={pickerOpen}
@@ -254,10 +260,6 @@ export function Editor({ value, onChange }: EditorProps) {
           editor?.chain().focus().setImage({ src: url, alt: "" }).run();
         }}
       />
-
-      <Text variant="body-default-xs" onBackground="neutral-weak" marginTop="8">
-        {t("common.content")}
-      </Text>
-    </Column>
+    </div>
   );
 }

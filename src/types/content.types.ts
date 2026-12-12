@@ -227,6 +227,26 @@ export interface About extends BasePageConfig {
       }>;
     }>;
   };
+  /** Achievements and certifications section */
+  achievements?: {
+    /** Whether to display achievements section */
+    display: boolean;
+    /** List of achievements or certifications */
+    items: Array<{
+      /** Achievement or certification title */
+      title: string;
+      /** Issuing organization or event */
+      issuer?: string;
+      /** Date in YYYY-MM format or free text */
+      date?: string;
+      /** Optional short description */
+      description?: string;
+      /** Optional credential verification URL */
+      link?: string;
+      /** Optional certificate image or badge URL */
+      image?: string;
+    }>;
+  };
 }
 
 /**

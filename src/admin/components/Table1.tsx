@@ -1,19 +1,8 @@
 "use client";
 
-import {
-  Button,
-  Card,
-  Checkbox,
-  Column,
-  CountFx,
-  DropdownWrapper,
-  Icon,
-  IconButton,
-  Input,
-  Row,
-  Text,
-  ToggleButton,
-} from "@once-ui-system/core";
+import { useI18n } from "@/admin/I18nProvider";
+import { Button, Checkbox, Input } from "@/admin/ui";
+import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -24,10 +13,10 @@ export type TableColumn<T = Record<string, unknown>> = {
   title: React.ReactNode;
   render: (item: T, index: number) => React.ReactNode;
   align?: Align;
-  width?: number; // in grid columns (optional)
 };
 
-export type Table1Props<T = Record<string, unknown>> = React.ComponentProps<typeof Column> & {
+export type Table1Props<T = Record<string, unknown>> = {
+  id?: string;
   data: T[];
   columns: TableColumn<T>[];
   selectable?: boolean;
@@ -35,30 +24,32 @@ export type Table1Props<T = Record<string, unknown>> = React.ComponentProps<type
   itemsPerPageOptions?: number[];
   initialItemsPerPage?: number;
   heading?: React.ReactNode;
+  toolbarExtra?: React.ReactNode;
   showSearch?: boolean;
   filterFn?: (item: T, query: string) => boolean;
   onSelectionChange?: (ids: Set<string>) => void;
 };
 
 export function Table1<T = Record<string, unknown>>({
+  id,
   data,
   columns,
   selectable = false,
   getId,
   itemsPerPageOptions = [5, 10, 25, 50],
-  initialItemsPerPage = 5,
-  heading = "Items",
+  initialItemsPerPage = 10,
+  heading,
+  toolbarExtra,
   showSearch = true,
   filterFn,
   onSelectionChange,
-  ...flex
 }: Table1Props<T>) {
+  const { t } = useI18n();
   const [itemsPerPage, setItemsPerPage] = useState(initialItemsPerPage);
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedItems, setSelectedItems] = useState(new Set<string>());
 
-  // Filter by search
   const filteredContent = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return data;
@@ -66,45 +57,46 @@ export function Table1<T = Record<string, unknown>>({
     return data.filter((item) => JSON.stringify(item).toLowerCase().includes(q));
   }, [search, data, filterFn]);
 
-  // Pagination calculations
   const totalPages = Math.max(1, Math.ceil(filteredContent.length / itemsPerPage));
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  const paginatedItems = filteredContent.slice(startIndex, endIndex);
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * itemsPerPage;
+  const paginatedItems = filteredContent.slice(startIndex, startIndex + itemsPerPage);
 
-  // Reset to first page when query or page size changes
   useEffect(() => {
     setCurrentPage(1);
   }, [search, itemsPerPage]);
 
-  // Selection helpers
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
   const resolveId = (item: T, index: number) => (getId ? getId(item, index) : String(index));
-  const isSelected = (id: string) => selectedItems.has(id);
-  const toggleSelect = (id: string) => {
+  const isSelected = (itemId: string) => selectedItems.has(itemId);
+
+  const toggleSelect = (itemId: string) => {
     setSelectedItems((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
       onSelectionChange?.(next);
       return next;
     });
   };
 
-  const currentPageIds = paginatedItems.map((i, idx) => resolveId(i, startIndex + idx));
+  const currentPageIds = paginatedItems.map((item, idx) => resolveId(item, startIndex + idx));
   const allCurrentSelected =
-    currentPageIds.length > 0 && currentPageIds.every((id) => selectedItems.has(id));
-  const someCurrentSelected = currentPageIds.some((id) => selectedItems.has(id));
+    currentPageIds.length > 0 && currentPageIds.every((itemId) => selectedItems.has(itemId));
+  const someCurrentSelected = currentPageIds.some((itemId) => selectedItems.has(itemId));
+
   const toggleSelectAllCurrent = () => {
     setSelectedItems((prev) => {
       const next = new Set(prev);
       if (allCurrentSelected) {
-        currentPageIds.forEach((id) => {
-          next.delete(id);
-        });
+        currentPageIds.forEach((itemId) => next.delete(itemId));
       } else {
-        currentPageIds.forEach((id) => {
-          next.add(id);
-        });
+        currentPageIds.forEach((itemId) => next.add(itemId));
       }
       onSelectionChange?.(next);
       return next;
@@ -112,281 +104,166 @@ export function Table1<T = Record<string, unknown>>({
   };
 
   return (
-    <Column fillWidth radius="l" border="neutral-alpha-weak" {...flex}>
-      <Row
-        fillWidth
-        horizontal="between"
-        paddingY="12"
-        paddingRight="12"
-        paddingLeft="24"
-        gap="16"
-        vertical="center"
-        s={{ direction: "column" }}
-      >
-        <Row fillWidth gap="12" vertical="center" horizontal="between">
+    <div id={id} className="sa-stack-sm">
+      <div className="sa-row-between">
+        <div className="sa-row-wrap">
           {selectable && someCurrentSelected ? (
-            <CountFx
-              variant="label-default-m"
-              paddingY="12"
-              paddingLeft="8"
-              value={selectedItems.size}
-              effect="smooth"
-              speed={250}
-            >
-              <Text marginLeft="8">selected</Text>
-            </CountFx>
-          ) : typeof heading === "string" ? (
-            <Text variant="label-default-m" paddingY="12" paddingLeft="8">
-              {heading}
-            </Text>
+            <span className="sa-text-sm" style={{ fontWeight: 500 }}>
+              {selectedItems.size} {t("table.selected")}
+            </span>
           ) : (
-            <Row paddingY="12" paddingLeft="8">
-              {heading}
-            </Row>
+            heading
           )}
-        </Row>
+          {toolbarExtra}
+        </div>
         {showSearch && (
-          <Row maxWidth={16} fillWidth>
+          <div style={{ width: "100%", maxWidth: 260 }}>
             <Input
               id="table-search"
-              placeholder="Search..."
-              height="s"
+              compact
+              placeholder={t("table.searchPlaceholder")}
               value={search}
-              hasPrefix={<Icon name="search" size="xs" onBackground="neutral-weak" />}
-              hasSuffix={
+              prefixIcon={<Search />}
+              suffixAction={
                 search.length > 0 ? (
-                  <IconButton
-                    tooltip="Clear"
-                    tooltipPosition="left"
-                    icon="close"
-                    size="s"
+                  <Button
                     variant="ghost"
+                    size="icon-sm"
+                    aria-label={t("table.clear")}
                     onClick={() => setSearch("")}
-                  />
+                  >
+                    <X />
+                  </Button>
                 ) : undefined
               }
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(event) => setSearch(event.target.value)}
             />
-          </Row>
+          </div>
         )}
-      </Row>
-      <Column fillWidth overflowX="auto">
-        <Column fillWidth radius="l" border="neutral-alpha-weak" overflow="hidden">
-          <Row fillWidth gap="16" paddingX="24" paddingY="12" borderBottom="neutral-alpha-weak">
-            {selectable && (
-              <Row textVariant="label-default-s" vertical="center" gap="16">
-                <Checkbox
-                  checked={allCurrentSelected || (someCurrentSelected && !allCurrentSelected)}
-                  isIndeterminate={someCurrentSelected && !allCurrentSelected}
-                  onToggle={toggleSelectAllCurrent}
-                />
-              </Row>
-            )}
-            {columns.map((col, cIdx) => (
-              <Row
-                key={`head-${col.key}-${cIdx}`}
-                fillWidth
-                minWidth={8}
-                textVariant="label-default-s"
-                vertical="center"
-                horizontal={
-                  col.align === "end" ? "end" : col.align === "center" ? "center" : "start"
-                }
-                paddingRight={col.align === "end" ? "8" : undefined}
-              >
-                {col.title}
-              </Row>
-            ))}
-          </Row>
-          <Column fillWidth overflow="auto">
-            <Column fitWidth style={{ minWidth: "100%" }}>
-              {paginatedItems.map((item, index) => {
-                const globalIndex = startIndex + index;
-                const id = resolveId(item, globalIndex);
+      </div>
+
+      <div className="sa-table-wrap">
+        <table className="sa-table">
+          <thead>
+            <tr>
+              {selectable && (
+                <th style={{ width: 40 }}>
+                  <Checkbox
+                    checked={allCurrentSelected}
+                    indeterminate={someCurrentSelected && !allCurrentSelected}
+                    onCheckedChange={toggleSelectAllCurrent}
+                  />
+                </th>
+              )}
+              {columns.map((col, idx) => (
+                <th
+                  key={`head-${col.key}-${idx}`}
+                  style={{
+                    textAlign:
+                      col.align === "end" ? "right" : col.align === "center" ? "center" : "left",
+                  }}
+                >
+                  {col.title}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {paginatedItems.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={columns.length + (selectable ? 1 : 0)}
+                  style={{ textAlign: "center", padding: "36px 16px" }}
+                >
+                  <div className="sa-stack-sm" style={{ alignItems: "center" }}>
+                    <span className="sa-muted">
+                      {t("table.noResults")}
+                      {search ? ` "${search}"` : ""}
+                    </span>
+                    {showSearch && search && (
+                      <Button variant="outline" size="sm" onClick={() => setSearch("")}>
+                        {t("table.clearSearch")}
+                      </Button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              paginatedItems.map((item, idx) => {
+                const globalIndex = startIndex + idx;
+                const rowId = resolveId(item, globalIndex);
                 return (
-                  <Row
-                    key={`row-${id}`}
-                    gap="16"
-                    fillWidth
-                    borderBottom={
-                      index === paginatedItems.length - 1 ? "transparent" : "neutral-alpha-weak"
-                    }
-                  >
-                    <Card
-                      fillWidth
-                      paddingY="8"
-                      paddingX="24"
-                      gap="16"
-                      vertical="center"
-                      border="transparent"
-                      background="transparent"
-                    >
-                      {selectable && (
-                        <Row vertical="center" gap="16">
-                          <Checkbox
-                            key={`cb-${id}`}
-                            checked={isSelected(id)}
-                            onToggle={() => toggleSelect(id)}
-                          />
-                        </Row>
-                      )}
-                      {columns.map((col, cIdx) => (
-                        <Row
-                          key={`cell-${id}-${col.key}-${cIdx}`}
-                          fillWidth
-                          minWidth={8}
-                          horizontal={
+                  <tr key={`row-${rowId}`}>
+                    {selectable && (
+                      <td>
+                        <Checkbox
+                          checked={isSelected(rowId)}
+                          onCheckedChange={() => toggleSelect(rowId)}
+                        />
+                      </td>
+                    )}
+                    {columns.map((col, cIdx) => (
+                      <td
+                        key={`cell-${rowId}-${col.key}-${cIdx}`}
+                        style={{
+                          textAlign:
                             col.align === "end"
-                              ? "end"
+                              ? "right"
                               : col.align === "center"
                                 ? "center"
-                                : "start"
-                          }
-                          paddingRight={col.align === "end" ? "8" : undefined}
-                        >
-                          {col.render(item, globalIndex)}
-                        </Row>
-                      ))}
-                    </Card>
-                  </Row>
-                );
-              })}
-            </Column>
-            {paginatedItems.length === 0 && (
-              <Column fill center padding="l" gap="24">
-                <Text variant="label-default-s" onBackground="neutral-weak">
-                  No results{search ? ` for "${search}"` : ""}
-                </Text>
-                {showSearch && search && (
-                  <Button size="s" variant="secondary" onClick={() => setSearch("")}>
-                    Clear search
-                  </Button>
-                )}
-              </Column>
-            )}
-          </Column>
-        </Column>
-      </Column>
-
-      <Row fillWidth horizontal="between" vertical="center" paddingX="24">
-        <Row fillWidth paddingY="12" gap="12" vertical="center">
-          <IconButton
-            icon="chevronLeft"
-            size="s"
-            variant="ghost"
-            onClick={() => setCurrentPage(currentPage - 1)}
-            disabled={currentPage === 1}
-          />
-          <Row gap="4" vertical="center">
-            {/* Page 1 */}
-            <IconButton
-              key="page-1"
-              size="m"
-              variant={currentPage === 1 ? "primary" : "secondary"}
-              onClick={() => setCurrentPage(1)}
-            >
-              <Text variant="label-strong-s">1</Text>
-            </IconButton>
-
-            {/* Page 2 (if exists) */}
-            {totalPages >= 2 && (
-              <IconButton
-                key="page-2"
-                size="m"
-                variant={currentPage === 2 ? "primary" : "secondary"}
-                onClick={() => setCurrentPage(2)}
-              >
-                <Text variant="label-strong-s">2</Text>
-              </IconButton>
-            )}
-
-            {/* More dropdown for middle pages when > 4 total pages */}
-            {totalPages > 4 && (
-              <DropdownWrapper
-                placement="bottom-end"
-                trigger={<IconButton icon="moreHorizontal" size="s" variant="ghost" />}
-                dropdown={
-                  <Column padding="4" gap="2" width={4}>
-                    {Array.from({ length: totalPages - 4 }, (_, i) => i + 3).map((pageNum) => (
-                      <ToggleButton
-                        key={`page-middle-${pageNum}`}
-                        fillWidth
-                        horizontal="start"
-                        selected={currentPage === pageNum}
-                        onClick={() => setCurrentPage(pageNum)}
+                                : "left",
+                        }}
                       >
-                        {pageNum}
-                      </ToggleButton>
+                        {col.render(item, globalIndex)}
+                      </td>
                     ))}
-                  </Column>
-                }
-              />
+                  </tr>
+                );
+              })
             )}
+          </tbody>
+        </table>
+      </div>
 
-            {/* Last-1 and Last */}
-            {totalPages >= 4 ? (
-              <>
-                <IconButton
-                  key={`page-${totalPages - 1}`}
-                  size="m"
-                  variant={currentPage === totalPages - 1 ? "primary" : "secondary"}
-                  onClick={() => setCurrentPage(totalPages - 1)}
-                >
-                  <Text variant="label-strong-s">{totalPages - 1}</Text>
-                </IconButton>
-                <IconButton
-                  key={`page-${totalPages}`}
-                  size="m"
-                  variant={currentPage === totalPages ? "primary" : "secondary"}
-                  onClick={() => setCurrentPage(totalPages)}
-                >
-                  <Text variant="label-strong-s">{totalPages}</Text>
-                </IconButton>
-              </>
-            ) : totalPages === 3 ? (
-              <IconButton
-                key="page-3"
-                size="m"
-                variant={currentPage === 3 ? "primary" : "secondary"}
-                onClick={() => setCurrentPage(3)}
-              >
-                <Text variant="label-strong-s">3</Text>
-              </IconButton>
-            ) : null}
-          </Row>
-          <IconButton
-            icon="chevronRight"
-            size="s"
-            variant="ghost"
-            onClick={() => setCurrentPage(currentPage + 1)}
-            disabled={currentPage === totalPages}
-          />
-        </Row>
+      <div className="sa-row-between">
+        <span className="sa-text-xs sa-muted">
+          {filteredContent.length} {t("dashboard.itemsUnit")} · {safePage} / {totalPages}
+        </span>
 
-        <DropdownWrapper
-          placement="bottom-end"
-          trigger={
-            <Button size="s" variant="secondary" suffixIcon="chevronDown">
-              <Text variant="label-strong-s">{itemsPerPage}</Text>
-            </Button>
-          }
-          dropdown={
-            <Column padding="4" gap="2" width={4}>
-              {itemsPerPageOptions.map((option) => (
-                <ToggleButton
-                  key={option}
-                  fillWidth
-                  horizontal="start"
-                  selected={itemsPerPage === option}
-                  onClick={() => setItemsPerPage(option)}
-                >
-                  {option}
-                </ToggleButton>
-              ))}
-            </Column>
-          }
-        />
-      </Row>
-    </Column>
+        <div className="sa-row" style={{ gap: 6 }}>
+          <select
+            aria-label="Rows per page"
+            className="sa-input sa-input--sm"
+            style={{ width: 72, background: "var(--sa-card)" }}
+            value={itemsPerPage}
+            onChange={(event) => setItemsPerPage(Number(event.target.value))}
+          >
+            {itemsPerPageOptions.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+          <Button
+            variant="outline"
+            size="icon-sm"
+            disabled={safePage === 1}
+            aria-label="Previous page"
+            onClick={() => setCurrentPage(safePage - 1)}
+          >
+            <ChevronLeft />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon-sm"
+            disabled={safePage === totalPages}
+            aria-label="Next page"
+            onClick={() => setCurrentPage(safePage + 1)}
+          >
+            <ChevronRight />
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }

@@ -52,7 +52,7 @@ export async function Projects({
           title={post.title}
           description={post.summary}
           tech={parseTechList(post.tag)}
-          content={post.body.kind === "html" ? post.body.html : ""}
+          content={post.body.kind === "html" ? post.body.html : post.body.source}
           avatars={post.team
             .filter((member) => member.avatar)
             .map((member) => ({

@@ -4,14 +4,26 @@ import { useI18n } from "@/admin/I18nProvider";
 import { AdminApiError, savePost } from "@/admin/api";
 import { documentToHtml } from "@/admin/editor";
 import {
+  Alert,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Field,
+  Input,
+  Textarea,
+} from "@/admin/ui";
+import {
   type MediaRef,
   type PostRow,
   type PostType,
   type TeamMember,
   isMdxContent,
 } from "@/types/db.types";
-import { Button, Column, Heading, Input, Media, Row, Text, Textarea } from "@once-ui-system/core";
 import type { JSONContent } from "@tiptap/core";
+import classNames from "classnames";
+import { AlertCircle, ArrowLeft, Image as ImageIcon, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { slugify } from "transliteration";
@@ -72,11 +84,9 @@ export function PostEditor({ type, initial }: PostEditorProps) {
   const update = (key: keyof FormState, value: string) => {
     setForm((current) => {
       const next = { ...current, [key]: value };
-
       if (key === "title" && !slugTouched) {
         next.slug = slugify(value);
       }
-
       return next;
     });
   };
@@ -141,30 +151,28 @@ export function PostEditor({ type, initial }: PostEditorProps) {
   };
 
   return (
-    <Column fillWidth gap="24" maxWidth="xl">
-      <Row fillWidth horizontal="between" vertical="center" wrap gap="12">
-        <Heading variant="display-strong-s">
-          {initial
-            ? t(type === "project" ? "projects.edit" : "blog.edit")
-            : t(type === "project" ? "projects.new" : "blog.new")}
-        </Heading>
-        <Row gap="8" wrap>
-          <Button href={basePath} variant="tertiary" type="button">
-            {t("common.back")}
+    <div className="sa-stack">
+      <div className="sa-page-header">
+        <div className="sa-row" style={{ gap: 10 }}>
+          <Button href={basePath} variant="outline" size="icon">
+            <ArrowLeft />
           </Button>
+          <div>
+            <h1 className="sa-page-title">
+              {initial
+                ? t(type === "project" ? "projects.edit" : "blog.edit")
+                : t(type === "project" ? "projects.new" : "blog.new")}
+            </h1>
+          </div>
+        </div>
+        <div className="sa-row-wrap">
           {!initial && (
-            <Button
-              type="button"
-              variant="secondary"
-              loading={saving}
-              onClick={() => handleSave("draft")}
-            >
+            <Button variant="outline" loading={saving} onClick={() => handleSave("draft")}>
               {t("editor.saveDraft")}
             </Button>
           )}
           {initial && (
             <Button
-              type="button"
               loading={saving}
               onClick={() => handleSave(initial.status === "published" ? "published" : "draft")}
             >
@@ -172,310 +180,339 @@ export function PostEditor({ type, initial }: PostEditorProps) {
             </Button>
           )}
           {(!initial || initial.status !== "published") && (
-            <Button type="button" loading={saving} onClick={() => handleSave("published")}>
+            <Button loading={saving} onClick={() => handleSave("published")}>
               {t("editor.savePublish")}
             </Button>
           )}
           {initial?.status === "published" && (
-            <Button
-              type="button"
-              variant="secondary"
-              loading={saving}
-              onClick={() => handleSave("draft")}
-            >
+            <Button variant="outline" loading={saving} onClick={() => handleSave("draft")}>
               {t("blog.unpublish")}
             </Button>
           )}
-        </Row>
-      </Row>
+        </div>
+      </div>
 
       {error && (
-        <Text variant="body-default-s" onBackground="danger-strong">
-          {error}
-        </Text>
+        <Alert variant="destructive" icon={<AlertCircle />}>
+          <span>{error}</span>
+        </Alert>
       )}
 
-      <Column fillWidth gap="16">
-        <Input
-          id="post-title"
-          label={t("editor.title")}
-          value={form.title}
-          onChange={(event) => update("title", event.target.value)}
-        />
-
-        <Column fillWidth gap="4">
-          <Input
-            id="post-slug"
-            label={t("common.slug")}
-            description={t("common.slugHint")}
-            value={form.slug}
-            onChange={(event) => {
-              setSlugTouched(true);
-              update("slug", event.target.value.toLowerCase());
-            }}
-          />
-        </Column>
-
-        <Row fillWidth gap="16" s={{ direction: "column" }}>
-          <Column fillWidth gap="4">
-            <Input
-              id="post-subtitle"
-              label={t("common.subtitle")}
-              value={form.subtitle}
-              onChange={(event) => update("subtitle", event.target.value)}
-            />
-          </Column>
-          <Column fillWidth gap="4">
-            <Input
-              id="post-tag"
-              label={type === "project" ? t("post.techStack") : t("post.category")}
-              description={type === "project" ? t("post.techStackHint") : undefined}
-              value={form.tag}
-              onChange={(event) => update("tag", event.target.value)}
-            />
-          </Column>
-        </Row>
-
-        <Textarea
-          id="post-summary"
-          label={t("common.summary")}
-          lines={3}
-          value={form.summary}
-          onChange={(event) => update("summary", event.target.value)}
-        />
-
-        <Row fillWidth gap="16" s={{ direction: "column" }}>
-          <Column fillWidth gap="0">
-            <Input
-              id="post-date"
-              aria-label={t("common.date")}
-              placeholder={t("common.date")}
-              type="date"
-              value={form.published_at}
-              onChange={(event) => update("published_at", event.target.value)}
-            />
-          </Column>
-          {type === "project" && (
-            <Column fillWidth gap="4">
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("common.title")} &amp; Metadata</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="sa-stack">
+            <Field id="post-title" label={t("editor.title")}>
               <Input
-                id="post-link"
-                label={t("projects.link")}
-                value={form.link}
-                onChange={(event) => update("link", event.target.value)}
+                id="post-title"
+                value={form.title}
+                onChange={(event) => update("title", event.target.value)}
               />
-            </Column>
-          )}
-        </Row>
+            </Field>
 
-        <Column fillWidth gap="8">
-          <Text variant="label-default-s">{t("common.cover")}</Text>
-          {form.cover_image ? (
-            <Column fillWidth gap="8">
-              <Media
-                src={form.cover_image}
-                alt={form.title}
-                aspectRatio="16 / 9"
-                radius="m"
-                border="neutral-alpha-weak"
-                unoptimized
-                sizes="(max-width: 640px) 100vw, 40rem"
+            <Field
+              id="post-slug"
+              label={t("common.slug")}
+              hint={type === "project" ? t("projects.slugHint") : t("common.slugHint")}
+            >
+              <Input
+                id="post-slug"
+                value={form.slug}
+                onChange={(event) => {
+                  setSlugTouched(true);
+                  update("slug", event.target.value.toLowerCase());
+                }}
               />
-              <Row gap="8">
-                <Button
-                  size="s"
-                  variant="secondary"
-                  type="button"
-                  onClick={() => {
-                    setPickerTarget("cover");
-                    setPickerOpen(true);
-                  }}
-                >
-                  {t("common.chooseImage")}
-                </Button>
-                <Button
-                  size="s"
-                  variant="tertiary"
-                  type="button"
-                  onClick={() => update("cover_image", "")}
-                >
-                  {t("common.delete")}
-                </Button>
-              </Row>
-            </Column>
-          ) : (
+            </Field>
+
+            <div className="sa-grid-2">
+              <Field id="post-subtitle" label={t("common.subtitle")}>
+                <Input
+                  id="post-subtitle"
+                  value={form.subtitle}
+                  onChange={(event) => update("subtitle", event.target.value)}
+                />
+              </Field>
+              <Field
+                id="post-tag"
+                label={type === "project" ? t("post.techStack") : t("post.category")}
+                hint={type === "project" ? t("post.techStackHint") : undefined}
+              >
+                <Input
+                  id="post-tag"
+                  value={form.tag}
+                  onChange={(event) => update("tag", event.target.value)}
+                />
+              </Field>
+            </div>
+
+            <Field id="post-summary" label={t("common.summary")}>
+              <Textarea
+                id="post-summary"
+                rows={3}
+                value={form.summary}
+                onChange={(event) => update("summary", event.target.value)}
+              />
+            </Field>
+
+            <div className="sa-grid-2">
+              <Field id="post-date" label={t("common.date")}>
+                <Input
+                  id="post-date"
+                  type="date"
+                  value={form.published_at}
+                  onChange={(event) => update("published_at", event.target.value)}
+                />
+              </Field>
+              {type === "project" && (
+                <Field id="post-link" label={t("projects.link")}>
+                  <Input
+                    id="post-link"
+                    placeholder="https://..."
+                    value={form.link}
+                    onChange={(event) => update("link", event.target.value)}
+                  />
+                </Field>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader row>
+          <CardTitle>{t("common.cover")}</CardTitle>
+          <div className="sa-row">
             <Button
-              variant="secondary"
-              prefixIcon="image"
-              type="button"
+              size="sm"
+              variant="outline"
               onClick={() => {
                 setPickerTarget("cover");
                 setPickerOpen(true);
               }}
             >
+              <ImageIcon />
               {t("common.chooseImage")}
             </Button>
-          )}
-        </Column>
-
-        {type === "project" && (
-          <Column fillWidth gap="8">
-            <Row horizontal="between" vertical="center" fillWidth>
-              <Text variant="label-default-s">{t("projects.gallery")}</Text>
-              <Button
-                size="s"
-                variant="tertiary"
-                type="button"
-                onClick={() => {
-                  setPickerTarget("gallery");
-                  setPickerOpen(true);
-                }}
-              >
-                {t("common.uploadImage")}
+            {form.cover_image && (
+              <Button size="sm" variant="ghost" onClick={() => update("cover_image", "")}>
+                <Trash2 />
+                {t("common.delete")}
               </Button>
-            </Row>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent>
+          {form.cover_image ? (
+            <div
+              style={{
+                width: "100%",
+                maxWidth: 520,
+                aspectRatio: "16 / 9",
+                borderRadius: "var(--sa-radius-md)",
+                overflow: "hidden",
+                border: "1px solid var(--sa-border)",
+              }}
+            >
+              <img
+                src={form.cover_image}
+                alt={form.title || t("common.cover")}
+                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+              />
+            </div>
+          ) : (
+            <p className="sa-text-xs sa-muted" style={{ margin: 0 }}>
+              {t("common.noImage")}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      {type === "project" && (
+        <Card>
+          <CardHeader row>
+            <CardTitle>{t("projects.gallery")}</CardTitle>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setPickerTarget("gallery");
+                setPickerOpen(true);
+              }}
+            >
+              <Plus />
+              {t("common.uploadImage")}
+            </Button>
+          </CardHeader>
+          <CardContent>
             {images.length === 0 ? (
-              <Text variant="body-default-xs" onBackground="neutral-weak">
+              <p className="sa-text-xs sa-muted" style={{ margin: 0 }}>
                 {t("common.noImage")}
-              </Text>
+              </p>
             ) : (
-              <Column fillWidth gap="8">
+              <div className="sa-stack-sm">
                 {images.map((image, index) => (
-                  <Row
+                  <div
                     key={`${image.src}-${index}`}
-                    fillWidth
-                    gap="12"
-                    vertical="center"
-                    s={{ direction: "column", vertical: "start" }}
+                    className="sa-row-between"
+                    style={{
+                      padding: 10,
+                      border: "1px solid var(--sa-border)",
+                      borderRadius: "var(--sa-radius-md)",
+                    }}
                   >
-                    <Column style={{ width: "96px", flexShrink: 0 }}>
-                      <Media
+                    <div className="sa-row" style={{ gap: 12, minWidth: 0, flex: 1 }}>
+                      <img
                         src={image.src}
                         alt={image.alt ?? form.title}
-                        aspectRatio="16 / 9"
-                        radius="s"
-                        border="neutral-alpha-weak"
-                        unoptimized
-                        sizes="96px"
+                        style={{
+                          width: 88,
+                          aspectRatio: "16 / 9",
+                          objectFit: "cover",
+                          borderRadius: "var(--sa-radius-sm)",
+                          border: "1px solid var(--sa-border)",
+                          flexShrink: 0,
+                        }}
                       />
-                    </Column>
-                    <Text variant="body-default-xs" onBackground="neutral-weak" truncate>
-                      {image.alt || image.src}
-                    </Text>
+                      <span className="sa-text-xs sa-muted sa-truncate">
+                        {image.alt || image.src}
+                      </span>
+                    </div>
                     <Button
-                      size="s"
-                      variant="tertiary"
-                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      style={{ color: "var(--sa-destructive)" }}
                       onClick={() => setImages((current) => current.filter((_, i) => i !== index))}
                     >
+                      <Trash2 />
                       {t("common.delete")}
                     </Button>
-                  </Row>
+                  </div>
                 ))}
-              </Column>
+              </div>
             )}
-          </Column>
-        )}
+          </CardContent>
+        </Card>
+      )}
 
-        {type === "project" && (
-          <Column fillWidth gap="8">
-            <Row horizontal="between" vertical="center" fillWidth>
-              <Text variant="label-default-s">{t("projects.team")}</Text>
-              <Button
-                size="s"
-                variant="tertiary"
-                type="button"
-                onClick={() => setTeam([...team, { name: "", role: "", avatar: "" }])}
-              >
-                {t("projects.addTeam")}
-              </Button>
-            </Row>
-            {team.map((member, index) => (
-              <Row key={index} fillWidth gap="8" vertical="end" s={{ direction: "column" }}>
-                <Column fillWidth gap="4">
-                  <Input
-                    id={`team-name-${index}`}
-                    label={t("projects.teamName")}
-                    value={member.name}
-                    onChange={(event) =>
-                      setTeam((current) =>
-                        current.map((item, i) =>
-                          i === index ? { ...item, name: event.target.value } : item,
-                        ),
-                      )
-                    }
-                  />
-                </Column>
-                <Column fillWidth gap="4">
-                  <Input
-                    id={`team-role-${index}`}
-                    label={t("projects.teamRole")}
-                    value={member.role ?? ""}
-                    onChange={(event) =>
-                      setTeam((current) =>
-                        current.map((item, i) =>
-                          i === index ? { ...item, role: event.target.value } : item,
-                        ),
-                      )
-                    }
-                  />
-                </Column>
-                <Button
-                  size="s"
-                  variant="tertiary"
-                  type="button"
-                  onClick={() => setTeam((current) => current.filter((_, i) => i !== index))}
-                >
-                  {t("common.delete")}
-                </Button>
-              </Row>
-            ))}
-          </Column>
-        )}
-      </Column>
-
-      <Column fillWidth gap="8">
-        <Row fillWidth horizontal="between" vertical="center" wrap gap="8">
-          <Text variant="label-default-s">{t("editor.modeLabel")}</Text>
-          <Row gap="4">
+      {type === "project" && (
+        <Card>
+          <CardHeader row>
+            <CardTitle>{t("projects.team")}</CardTitle>
             <Button
-              size="s"
+              size="sm"
+              variant="outline"
+              onClick={() => setTeam([...team, { name: "", role: "", avatar: "" }])}
+            >
+              <Plus />
+              {t("projects.addTeam")}
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {team.length === 0 ? (
+              <p className="sa-text-xs sa-muted" style={{ margin: 0 }}>
+                {t("common.empty")}
+              </p>
+            ) : (
+              <div className="sa-stack-sm">
+                {team.map((member, index) => (
+                  <div
+                    key={index}
+                    className="sa-grid-2"
+                    style={{
+                      padding: 12,
+                      border: "1px solid var(--sa-border)",
+                      borderRadius: "var(--sa-radius-md)",
+                      alignItems: "end",
+                    }}
+                  >
+                    <Field id={`team-name-${index}`} label={t("projects.teamName")}>
+                      <Input
+                        id={`team-name-${index}`}
+                        value={member.name}
+                        onChange={(event) =>
+                          setTeam((current) =>
+                            current.map((item, i) =>
+                              i === index ? { ...item, name: event.target.value } : item,
+                            ),
+                          )
+                        }
+                      />
+                    </Field>
+                    <div className="sa-row" style={{ alignItems: "flex-end", gap: 8 }}>
+                      <Field id={`team-role-${index}`} label={t("projects.teamRole")}>
+                        <Input
+                          id={`team-role-${index}`}
+                          value={member.role ?? ""}
+                          onChange={(event) =>
+                            setTeam((current) =>
+                              current.map((item, i) =>
+                                i === index ? { ...item, role: event.target.value } : item,
+                              ),
+                            )
+                          }
+                        />
+                      </Field>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        style={{ color: "var(--sa-destructive)" }}
+                        aria-label={t("common.delete")}
+                        onClick={() => setTeam((current) => current.filter((_, i) => i !== index))}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader row>
+          <CardTitle>{t("editor.modeLabel")}</CardTitle>
+          <div className="sa-tabs-list">
+            <button
               type="button"
-              variant={mode === "rich" ? "secondary" : "tertiary"}
+              className={classNames(
+                "sa-tabs-trigger",
+                mode === "rich" && "sa-tabs-trigger--active",
+              )}
               onClick={() => setMode("rich")}
             >
               {t("editor.modeRich")}
-            </Button>
-            <Button
-              size="s"
+            </button>
+            <button
               type="button"
-              variant={mode === "mdx" ? "secondary" : "tertiary"}
+              className={classNames("sa-tabs-trigger", mode === "mdx" && "sa-tabs-trigger--active")}
               onClick={() => setMode("mdx")}
             >
               {t("editor.modeMdx")}
-            </Button>
-          </Row>
-        </Row>
-
-        {mode === "mdx" ? (
-          <Textarea
-            id="post-mdx"
-            label={t("editor.modeMdx")}
-            placeholder={t("editor.mdxPlaceholder")}
-            lines={18}
-            value={mdxSource}
-            onChange={(event) => setMdxSource(event.target.value)}
-            style={{ fontFamily: "var(--font-code)", fontSize: "var(--font-size-body-s)" }}
-          />
-        ) : (
-          <Editor value={content} onChange={setContent} />
-        )}
-
-        {mode === "mdx" && (
-          <Text variant="body-default-xs" onBackground="neutral-weak">
-            {t("editor.mdxPlaceholder")}
-          </Text>
-        )}
-      </Column>
+            </button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {mode === "mdx" ? (
+            <Field id="post-mdx" hint={t("editor.mdxPlaceholder")}>
+              <Textarea
+                id="post-mdx"
+                rows={18}
+                placeholder={t("editor.mdxPlaceholder")}
+                value={mdxSource}
+                onChange={(event) => setMdxSource(event.target.value)}
+                style={{ fontFamily: "var(--font-code, monospace)", fontSize: 13 }}
+              />
+            </Field>
+          ) : (
+            <Editor value={content} onChange={setContent} />
+          )}
+        </CardContent>
+      </Card>
 
       <MediaPicker
         isOpen={pickerOpen}
@@ -488,6 +525,6 @@ export function PostEditor({ type, initial }: PostEditorProps) {
           setImages((current) => [...current, { src: url, alt: form.title }]);
         }}
       />
-    </Column>
+    </div>
   );
 }

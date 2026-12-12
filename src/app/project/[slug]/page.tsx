@@ -9,6 +9,8 @@ import { formatDate } from "@/utils/formatDate";
 import { parseTechList, techIconKey } from "@/utils/techIcons";
 import {
   AvatarGroup,
+  Button,
+  Carousel,
   Column,
   Heading,
   Line,
@@ -82,7 +84,15 @@ export default async function Project({
       src: member.avatar as string,
     }));
 
-  const hero = post.images[0]?.src ?? post.coverImage;
+  const slides =
+    post.images.length > 0
+      ? post.images.map((image) => ({
+          slide: image.src,
+          alt: image.alt ?? post.title,
+        }))
+      : post.coverImage
+        ? [{ slide: post.coverImage, alt: post.title }]
+        : [];
   const tech = parseTechList(post.tag);
 
   return (
@@ -119,35 +129,66 @@ export default async function Project({
             ))}
           </Row>
         )}
+        {post.link && (
+          <Row paddingTop="8">
+            <Button
+              href={post.link}
+              variant="secondary"
+              size="s"
+              suffixIcon="arrowUpRightFromSquare"
+              data-border="rounded"
+            >
+              {c.viewProject}
+            </Button>
+          </Row>
+        )}
       </Column>
       {post.team.length > 0 && (
         <Row marginBottom="32" horizontal="center">
           <Row gap="16" vertical="center">
-            <AvatarGroup reverse avatars={avatars} size="s" />
+            {avatars.length > 0 && <AvatarGroup reverse avatars={avatars} size="s" />}
             <Text variant="label-default-m" onBackground="brand-weak">
               {post.team.map((member, idx) => (
-                <span key={idx}>
+                <span key={`${member.name}-${idx}`}>
                   {idx > 0 && (
                     <Text as="span" onBackground="neutral-weak">
                       ,{" "}
                     </Text>
                   )}
-                  <SmartLink href={member.linkedIn}>{member.name}</SmartLink>
+                  {member.linkedIn ? (
+                    <SmartLink href={member.linkedIn}>{member.name}</SmartLink>
+                  ) : (
+                    <span>{member.name}</span>
+                  )}
+                  {member.role && (
+                    <Text as="span" onBackground="neutral-weak">
+                      {" "}
+                      ({member.role})
+                    </Text>
+                  )}
                 </span>
               ))}
             </Text>
           </Row>
         </Row>
       )}
-      {hero && (
+      {slides.length > 1 ? (
+        <Carousel
+          priority
+          aspectRatio="16 / 9"
+          sizes="(max-width: 960px) 100vw, 960px"
+          items={slides}
+        />
+      ) : slides.length === 1 ? (
         <Media
+          enlarge
           priority
           aspectRatio="16 / 9"
           radius="m"
-          alt={post.images[0]?.alt ?? post.title}
-          src={hero}
+          alt={slides[0].alt}
+          src={slides[0].slide}
         />
-      )}
+      ) : null}
       <Column style={{ margin: "auto" }} as="article" maxWidth="xs">
         <Column className="article-body">
           {post.body.kind === "mdx" ? (

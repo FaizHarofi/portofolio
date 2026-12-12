@@ -1,19 +1,17 @@
 "use client";
 
 import { useI18n } from "@/admin/I18nProvider";
-import { Column, Heading, Text } from "@once-ui-system/core";
+import { Alert } from "@/admin/ui";
+import { AlertCircle } from "lucide-react";
 
 export function SetupNotice() {
   const { t } = useI18n();
 
   return (
-    <Column fillWidth paddingY="64" horizontal="center" gap="12">
-      <Column maxWidth="m" fillWidth gap="8" background="surface" radius="m" padding="24">
-        <Heading variant="heading-strong-m">{t("setup.title")}</Heading>
-        <Text variant="body-default-m" onBackground="neutral-weak">
-          {t("setup.body")}
-        </Text>
-      </Column>
-    </Column>
+    <div style={{ maxWidth: 640, margin: "48px auto", width: "100%" }}>
+      <Alert variant="destructive" icon={<AlertCircle />} title={t("setup.title")}>
+        <p style={{ margin: 0 }}>{t("setup.body")}</p>
+      </Alert>
+    </div>
   );
 }

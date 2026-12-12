@@ -1,7 +1,8 @@
 "use client";
 
 import { useI18n } from "@/admin/I18nProvider";
-import { Column, Row, Text } from "@once-ui-system/core";
+import { Alert } from "@/admin/ui";
+import { AlertTriangle } from "lucide-react";
 
 interface SupabaseNoticeProps {
   enabled: boolean;
@@ -14,28 +15,14 @@ export function SupabaseNotice({ enabled, reason }: SupabaseNoticeProps) {
   if (!reason) return null;
 
   return (
-    <Row
-      fillWidth
-      gap="12"
-      padding="16"
-      radius="m"
-      background="warning-alpha-weak"
-      border="warning-alpha-medium"
-    >
-      <Column fillWidth gap="4">
-        <Text variant="label-strong-s" onBackground="warning-strong">
-          {t("supabase.title")}
-        </Text>
-        <Text variant="body-default-s">
-          {enabled ? t("supabase.bodyFallback") : t("supabase.bodyLocal")}
-        </Text>
-        <Text variant="body-default-xs" onBackground="neutral-weak">
-          {t("supabase.hint")}
-        </Text>
-        <Text variant="body-default-xs" onBackground="neutral-weak">
-          {t("supabase.detail")}: {reason}
-        </Text>
-      </Column>
-    </Row>
+    <Alert variant="warning" icon={<AlertTriangle />} title={t("supabase.title")}>
+      <p style={{ margin: 0 }}>{enabled ? t("supabase.bodyFallback") : t("supabase.bodyLocal")}</p>
+      <p className="sa-text-xs sa-muted" style={{ margin: 0 }}>
+        {t("supabase.hint")}
+      </p>
+      <p className="sa-text-xs sa-muted" style={{ margin: 0 }}>
+        {t("supabase.detail")}: {reason}
+      </p>
+    </Alert>
   );
 }

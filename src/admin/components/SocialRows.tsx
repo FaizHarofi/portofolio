@@ -1,28 +1,18 @@
 "use client";
 
 import { useI18n } from "@/admin/I18nProvider";
+import { Button, Field, Input, Switch } from "@/admin/ui";
 import { iconLibrary, socialIcons } from "@/resources/icons";
 import type { IconName } from "@/resources/icons";
 import type { Social } from "@/types";
-import {
-  Button,
-  Column,
-  Icon,
-  IconButton,
-  Input,
-  Row,
-  Text,
-  ToggleButton,
-} from "@once-ui-system/core";
+import { ChevronDown, Link2, Plus, Trash2 } from "lucide-react";
 import { useId } from "react";
 import type { MouseEvent } from "react";
-import { Collapse } from "./Collapse";
 
 export interface SocialFormRow {
   name: string;
   icon: string;
   link: string;
-  /** Footer only: shown in the footer when true. */
   essential: boolean;
   open: boolean;
 }
@@ -32,7 +22,6 @@ export function toSocialFormRows(social: Social, defaultVisible = false): Social
     name: item.name,
     icon: item.icon,
     link: item.link,
-    // An unset flag keeps the list's own default: hidden in the footer, shown on About.
     essential: typeof item.essential === "boolean" ? item.essential : defaultVisible,
     open: false,
   }));
@@ -43,7 +32,6 @@ export function toSocial(rows: SocialFormRow[]): Social {
     name: row.name,
     icon: row.icon as Social[number]["icon"],
     link: row.link,
-    // Always written, so "hidden on About" (false) survives a reload.
     essential: row.essential,
   }));
 }
@@ -59,11 +47,6 @@ const createRow = (defaultVisible: boolean): SocialFormRow => ({
 interface SocialRowsProps {
   rows: SocialFormRow[];
   onChange: (rows: SocialFormRow[]) => void;
-  /**
-   * Which list this editor is for. The footer (/admin/social) and the About
-   * page (/admin/about) each own their links and toggle visibility with the
-   * eye, but a link starts hidden in the footer and shown on About.
-   */
   context?: "footer" | "about";
 }
 
@@ -77,9 +60,7 @@ export function SocialRows({ rows, onChange, context = "footer" }: SocialRowsPro
     onChange(rows.map((row, i) => (i === index ? { ...row, ...next } : row)));
 
   const toggleRow = (index: number) => patch(index, { open: !rows[index]?.open });
-
   const addRow = () => onChange([...rows, createRow(defaultVisible)]);
-
   const removeRow = (index: number) => onChange(rows.filter((_, i) => i !== index));
 
   return (
@@ -90,20 +71,22 @@ export function SocialRows({ rows, onChange, context = "footer" }: SocialRowsPro
         ))}
       </datalist>
 
-      <Row horizontal="end" vertical="center" fillWidth>
-        <Button size="s" variant="tertiary" type="button" prefixIcon="plus" onClick={addRow}>
+      <div className="sa-row" style={{ justifyContent: "flex-end" }}>
+        <Button size="sm" variant="outline" onClick={addRow}>
+          <Plus />
           {t("social.add")}
         </Button>
-      </Row>
+      </div>
 
       {rows.length === 0 ? (
-        <Text variant="body-default-xs" onBackground="neutral-weak">
+        <p className="sa-text-xs sa-muted" style={{ margin: 0 }}>
           {t("common.empty")}
-        </Text>
+        </p>
       ) : (
-        <Column fillWidth gap="8">
+        <div className="sa-stack-sm">
           {rows.map((row, index) => {
             const hasIcon = Boolean(row.icon) && row.icon in iconLibrary;
+            const ResolvedIcon = hasIcon ? iconLibrary[row.icon as IconName] : null;
             const visibilityLabel = t(
               isAbout
                 ? row.essential
@@ -115,125 +98,95 @@ export function SocialRows({ rows, onChange, context = "footer" }: SocialRowsPro
             );
 
             return (
-              <Column
-                key={index}
-                fillWidth
-                gap="0"
-                padding="12"
-                border="neutral-alpha-weak"
-                radius="m"
-              >
-                <Row fillWidth gap="8" vertical="center" wrap>
-                  <Row
-                    fillWidth
-                    gap="8"
-                    vertical="center"
-                    cursor="interactive"
-                    role="button"
-                    tabIndex={0}
+              <div key={index} className="sa-accordion-item">
+                <div className="sa-accordion-head">
+                  <button
+                    type="button"
+                    className="sa-accordion-trigger"
                     aria-expanded={row.open}
                     onClick={() => toggleRow(index)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        toggleRow(index);
-                      }
-                    }}
                   >
-                    <Icon
-                      name={hasIcon ? (row.icon as IconName) : "openLink"}
-                      size="s"
-                      onBackground={hasIcon ? "neutral-medium" : "warning-strong"}
-                    />
-                    <Column fillWidth style={{ minWidth: 0 }}>
-                      <Text
-                        variant="body-strong-s"
-                        truncate
-                        onBackground={row.name ? undefined : "neutral-medium"}
-                      >
+                    <span
+                      className="sa-avatar sa-avatar--sm"
+                      style={!hasIcon ? { color: "var(--sa-warning)" } : undefined}
+                    >
+                      {ResolvedIcon ? <ResolvedIcon size={15} /> : <Link2 size={14} />}
+                    </span>
+                    <div className="sa-stack-xs" style={{ minWidth: 0, flex: 1 }}>
+                      <span className="sa-text-sm sa-truncate" style={{ fontWeight: 500 }}>
                         {row.name || t("social.name")}
-                      </Text>
-                      <Text
-                        variant="body-default-xs"
-                        truncate
-                        onBackground={row.link ? "neutral-weak" : "neutral-medium"}
-                      >
+                      </span>
+                      <span className="sa-text-xs sa-muted sa-truncate">
                         {row.link || t("social.link")}
-                      </Text>
-                    </Column>
-                    <Icon
-                      name="chevronDown"
-                      size="xs"
-                      onBackground="neutral-weak"
+                      </span>
+                    </div>
+                    <ChevronDown
+                      size={15}
+                      className="sa-muted"
                       style={{
                         transform: row.open ? "rotate(180deg)" : "rotate(0deg)",
-                        transition: "var(--transition-micro-medium)",
+                        transition: "transform 150ms ease",
+                        flexShrink: 0,
                       }}
                     />
-                  </Row>
+                  </button>
 
-                  <ToggleButton
-                    size="s"
-                    prefixIcon={row.essential ? "eye" : "eyeOff"}
-                    selected={row.essential}
-                    aria-label={visibilityLabel}
-                    title={visibilityLabel}
-                    onClick={() => patch(index, { essential: !row.essential })}
+                  <Switch
+                    checked={row.essential}
+                    label={visibilityLabel}
+                    onCheckedChange={(checked) => patch(index, { essential: checked })}
                   />
 
-                  <IconButton
-                    size="s"
+                  <Button
+                    size="icon-sm"
                     variant="ghost"
-                    icon="trash"
+                    style={{ color: "var(--sa-destructive)" }}
                     aria-label={t("common.delete")}
-                    tooltip={t("common.delete")}
+                    title={t("common.delete")}
                     onClick={(event: MouseEvent<HTMLButtonElement>) => {
                       event.stopPropagation();
                       removeRow(index);
                     }}
-                  />
-                </Row>
+                  >
+                    <Trash2 />
+                  </Button>
+                </div>
 
-                <Collapse open={row.open}>
-                  <Column fillWidth gap="12" paddingTop="12">
-                    <Row
-                      fillWidth
-                      gap="8"
-                      vertical="end"
-                      s={{ direction: "column", vertical: "start" }}
-                    >
-                      <Column fillWidth gap="4">
+                {row.open && (
+                  <div className="sa-accordion-body">
+                    <div className="sa-grid-2">
+                      <Field id={`social-name-${index}`} label={t("social.name")}>
                         <Input
                           id={`social-name-${index}`}
-                          label={t("social.name")}
+                          compact
                           value={row.name}
                           onChange={(event) => patch(index, { name: event.target.value })}
                         />
-                      </Column>
-                      <Column fillWidth gap="4">
+                      </Field>
+                      <Field id={`social-icon-${index}`} label={t("social.icon")}>
                         <Input
                           id={`social-icon-${index}`}
-                          label={t("social.icon")}
+                          compact
                           list={suggestionsId}
                           value={row.icon}
                           onChange={(event) => patch(index, { icon: event.target.value })}
                         />
-                      </Column>
-                    </Row>
-                    <Column fillWidth gap="4">
+                      </Field>
+                    </div>
+                    <Field id={`social-link-${index}`} label={t("social.link")}>
                       <Input
                         id={`social-link-${index}`}
-                        label={t("social.link")}
+                        compact
                         value={row.link}
                         onChange={(event) => patch(index, { link: event.target.value })}
                       />
-                    </Column>
-                  </Column>
-                </Collapse>
-              </Column>
+                    </Field>
+                  </div>
+                )}
+              </div>
             );
           })}
-        </Column>
+        </div>
       )}
     </>
   );

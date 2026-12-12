@@ -2,11 +2,11 @@
 
 import { useI18n } from "@/admin/I18nProvider";
 import { AdminApiError, saveSettings } from "@/admin/api";
+import { Alert, Badge, Button, Card, CardContent } from "@/admin/ui";
 import type { Social } from "@/types";
-import { Button, Column, Heading, Row, Text } from "@once-ui-system/core";
+import { AlertCircle, Check, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PanelSection } from "./PanelSection";
 import { SocialRows, toSocial, toSocialFormRows } from "./SocialRows";
 import type { SocialFormRow } from "./SocialRows";
 
@@ -48,35 +48,39 @@ export function SocialEditor({ initial }: SocialEditorProps) {
   };
 
   return (
-    <Column fillWidth gap="24" maxWidth="xl">
-      <Row fillWidth horizontal="between" vertical="center" wrap gap="12">
-        <Column fillWidth gap="4">
-          <Heading variant="display-strong-s">{t("social.title")}</Heading>
-          <Text variant="body-default-m" onBackground="neutral-weak">
-            {t("social.subtitle")}
-          </Text>
-        </Column>
-        <Row gap="8" wrap vertical="center">
+    <div className="sa-stack">
+      <div className="sa-page-header">
+        <div>
+          <h1 className="sa-page-title">{t("social.title")}</h1>
+          <p className="sa-page-subtitle">{t("social.subtitle")}</p>
+        </div>
+        <div className="sa-row">
           {saved && (
-            <Text variant="body-default-s" onBackground="success-strong">
+            <Badge variant="success">
+              <Check size={12} />
               {t("common.saved")}
-            </Text>
+            </Badge>
           )}
-          <Button type="button" loading={saving} onClick={handleSave}>
+          <Button loading={saving} onClick={handleSave}>
+            {!saving && <Save />}
             {t("common.save")}
           </Button>
-        </Row>
-      </Row>
+        </div>
+      </div>
 
       {error && (
-        <Text variant="body-default-s" onBackground="danger-strong">
-          {error}
-        </Text>
+        <Alert variant="destructive" icon={<AlertCircle />}>
+          <span>{error}</span>
+        </Alert>
       )}
 
-      <PanelSection>
-        <SocialRows rows={rows} onChange={updateRows} />
-      </PanelSection>
-    </Column>
+      <Card>
+        <CardContent style={{ paddingTop: 18 }}>
+          <div className="sa-stack">
+            <SocialRows rows={rows} onChange={updateRows} />
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

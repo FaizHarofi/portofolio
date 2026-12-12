@@ -3,28 +3,45 @@
 import { useI18n } from "@/admin/I18nProvider";
 import { AdminApiError, saveSettings } from "@/admin/api";
 import type { AdminSettingsForm } from "@/admin/site-content";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Field,
+  Input,
+  Separator,
+  Switch,
+  Textarea,
+} from "@/admin/ui";
 import { normalizeMaxUploadMB } from "@/lib/media";
 import type { Person } from "@/types";
 import type { SiteLanguage } from "@/types/db.types";
+import classNames from "classnames";
 import {
-  Button,
-  Column,
-  Heading,
-  Input,
-  Media,
-  Row,
-  Text,
-  Textarea,
-  ToggleButton,
-} from "@once-ui-system/core";
+  AlertCircle,
+  Check,
+  Globe,
+  HardDrive,
+  Home,
+  Image as ImageIcon,
+  Save,
+  Trash2,
+  User,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MediaPicker } from "./MediaPicker";
-import { PanelSection } from "./PanelSection";
 
 interface SettingsEditorProps {
   initial: AdminSettingsForm;
 }
+
+type SettingsTab = "general" | "home" | "profile" | "uploads";
 
 function splitList(value: string): string[] {
   return value
@@ -41,6 +58,7 @@ export function SettingsEditor({ initial }: SettingsEditorProps) {
   const { t } = useI18n();
   const router = useRouter();
 
+  const [activeTab, setActiveTab] = useState<SettingsTab>("profile");
   const [language, setLanguage] = useState<SiteLanguage>(initial.site_language);
   const [person, setPerson] = useState<Person>(initial.person);
   const [home, setHome] = useState(initial.home);
@@ -83,7 +101,7 @@ export function SettingsEditor({ initial }: SettingsEditorProps) {
         person: {
           ...person,
           location: person.location as Person["location"],
-          ...(splitList(languages).length ? { languages: splitList(languages) } : {}),
+          languages: splitList(languages),
         },
         media: { maxUploadMB: normalizeMaxUploadMB(uploadLimit) },
       });
@@ -96,269 +114,364 @@ export function SettingsEditor({ initial }: SettingsEditorProps) {
     }
   };
 
+  const navItems: Array<{ id: SettingsTab; label: string; icon: typeof User }> = [
+    { id: "profile", label: t("settings.person"), icon: User },
+    { id: "home", label: t("settings.home"), icon: Home },
+    { id: "general", label: t("settings.language"), icon: Globe },
+    { id: "uploads", label: t("settings.uploads"), icon: HardDrive },
+  ];
+
   return (
-    <Column fillWidth gap="24" maxWidth="xl">
-      <Row fillWidth horizontal="between" vertical="center" wrap gap="12">
-        <Heading variant="display-strong-s">{t("settings.title")}</Heading>
-        <Row gap="8" wrap vertical="center">
+    <div className="sa-stack">
+      <div className="sa-page-header">
+        <div>
+          <h1 className="sa-page-title">{t("settings.title")}</h1>
+          <p className="sa-page-subtitle">{t("settings.languageHint")}</p>
+        </div>
+        <div className="sa-row">
           {saved && (
-            <Text variant="body-default-s" onBackground="success-strong">
+            <Badge variant="success">
+              <Check size={12} />
               {t("common.saved")}
-            </Text>
+            </Badge>
           )}
-          <Button type="button" loading={saving} onClick={handleSave}>
+          <Button loading={saving} onClick={handleSave}>
+            {!saving && <Save />}
             {t("common.save")}
           </Button>
-        </Row>
-      </Row>
+        </div>
+      </div>
+
+      <Separator />
 
       {error && (
-        <Text variant="body-default-s" onBackground="danger-strong">
-          {error}
-        </Text>
+        <Alert variant="destructive" icon={<AlertCircle />}>
+          <span>{error}</span>
+        </Alert>
       )}
 
-      <PanelSection title={t("settings.language")}>
-        <Column fillWidth gap="4">
-          <Row gap="8">
-            <ToggleButton
-              size="s"
-              label="Indonesia"
-              selected={language === "id"}
-              onClick={() => touch(setLanguage)("id")}
-            />
-            <ToggleButton
-              size="s"
-              label="English"
-              selected={language === "en"}
-              onClick={() => touch(setLanguage)("en")}
-            />
-          </Row>
-          <Text variant="body-default-xs" onBackground="neutral-weak">
-            {t("settings.languageHint")}
-          </Text>
-        </Column>
-      </PanelSection>
+      <div className="sa-settings-layout">
+        <nav className="sa-settings-nav" aria-label={t("settings.title")}>
+          {navItems.map((item) => {
+            const IconComp = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={classNames(
+                  "sa-nav-item",
+                  activeTab === item.id && "sa-nav-item--active",
+                )}
+                onClick={() => setActiveTab(item.id)}
+              >
+                <IconComp />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
 
-      <PanelSection title={t("settings.home")}>
-        <Column fillWidth gap="4">
-          <Input
-            id="home-description"
-            label={t("common.description")}
-            value={home.description}
-            onChange={(event) => touch(setHome)({ ...home, description: event.target.value })}
-          />
-        </Column>
-        <Text variant="body-default-xs" onBackground="neutral-weak">
-          {t("settings.homeHint")}
-        </Text>
+        <div className="sa-stack">
+          {activeTab === "profile" && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("settings.person")}</CardTitle>
+                <CardDescription>{t("settings.homeHint")}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="sa-stack">
+                  <div className="sa-grid-2">
+                    <Field id="person-first" label={t("settings.firstName")}>
+                      <Input
+                        id="person-first"
+                        value={person.firstName}
+                        onChange={(event) =>
+                          touch(setPerson)({ ...person, firstName: event.target.value })
+                        }
+                      />
+                    </Field>
+                    <Field id="person-last" label={t("settings.lastName")}>
+                      <Input
+                        id="person-last"
+                        value={person.lastName}
+                        onChange={(event) =>
+                          touch(setPerson)({ ...person, lastName: event.target.value })
+                        }
+                      />
+                    </Field>
+                  </div>
 
-        <Column fillWidth gap="4">
-          <Input
-            id="home-headline"
-            label={t("settings.headline")}
-            value={home.headline}
-            onChange={(event) => touch(setHome)({ ...home, headline: event.target.value })}
-          />
-        </Column>
-        <Column fillWidth gap="4">
-          <Textarea
-            id="home-subline"
-            label={t("settings.subline")}
-            lines={2}
-            value={home.subline}
-            onChange={(event) => touch(setHome)({ ...home, subline: event.target.value })}
-          />
-        </Column>
+                  <div className="sa-grid-2">
+                    <Field id="person-name" label={t("settings.name")}>
+                      <Input
+                        id="person-name"
+                        value={person.name}
+                        onChange={(event) =>
+                          touch(setPerson)({ ...person, name: event.target.value })
+                        }
+                      />
+                    </Field>
+                    <Field id="person-role" label={t("settings.role")}>
+                      <Input
+                        id="person-role"
+                        value={person.role}
+                        onChange={(event) =>
+                          touch(setPerson)({ ...person, role: event.target.value })
+                        }
+                      />
+                    </Field>
+                  </div>
 
-        <Row fillWidth gap="8" vertical="end" wrap>
-          <Column fillWidth gap="4">
-            <Input
-              id="home-badge-title"
-              label={t("settings.badgeText")}
-              value={home.featured.title}
-              onChange={(event) =>
-                touch(setHome)({
-                  ...home,
-                  featured: { ...home.featured, title: event.target.value },
-                })
-              }
-            />
-          </Column>
-          <ToggleButton
-            size="s"
-            prefixIcon={home.featured.display ? "eye" : "eyeOff"}
-            label={home.featured.display ? t("common.enabled") : t("common.disabled")}
-            selected={home.featured.display}
-            onClick={() =>
-              touch(setHome)({
-                ...home,
-                featured: { ...home.featured, display: !home.featured.display },
-              })
-            }
-          />
-        </Row>
+                  <Field label={t("settings.avatar")}>
+                    <div className="sa-row-wrap" style={{ gap: 14 }}>
+                      {person.avatar && (
+                        <img
+                          src={person.avatar}
+                          alt={person.name}
+                          style={{
+                            width: 72,
+                            height: 72,
+                            borderRadius: "var(--sa-radius-md)",
+                            objectFit: "cover",
+                            border: "1px solid var(--sa-border)",
+                          }}
+                        />
+                      )}
+                      <div className="sa-row-wrap">
+                        <Button variant="outline" size="sm" onClick={() => setPickerOpen(true)}>
+                          <ImageIcon />
+                          {t("common.chooseImage")}
+                        </Button>
+                        {person.avatar && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            style={{ color: "var(--sa-destructive)" }}
+                            onClick={() => touch(setPerson)({ ...person, avatar: "" })}
+                          >
+                            <Trash2 />
+                            {t("common.delete")}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </Field>
 
-        <Text variant="body-default-xs" onBackground="neutral-weak">
-          {t("settings.homeHeroHint")}
-        </Text>
-      </PanelSection>
+                  <div className="sa-grid-2">
+                    <Field id="person-email" label={t("settings.email")}>
+                      <Input
+                        id="person-email"
+                        type="email"
+                        value={person.email}
+                        onChange={(event) =>
+                          touch(setPerson)({ ...person, email: event.target.value })
+                        }
+                      />
+                    </Field>
+                    <Field id="person-city" label={t("settings.city")}>
+                      <Input
+                        id="person-city"
+                        value={person.city ?? ""}
+                        onChange={(event) =>
+                          touch(setPerson)({ ...person, city: event.target.value })
+                        }
+                      />
+                    </Field>
+                  </div>
 
-      <PanelSection title={t("settings.person")}>
-        <Row fillWidth gap="16" s={{ direction: "column" }}>
-          <Column fillWidth gap="4">
-            <Input
-              id="person-first"
-              label={t("settings.firstName")}
-              value={person.firstName}
-              onChange={(event) => touch(setPerson)({ ...person, firstName: event.target.value })}
-            />
-          </Column>
-          <Column fillWidth gap="4">
-            <Input
-              id="person-last"
-              label={t("settings.lastName")}
-              value={person.lastName}
-              onChange={(event) => touch(setPerson)({ ...person, lastName: event.target.value })}
-            />
-          </Column>
-        </Row>
+                  <div className="sa-grid-2">
+                    <Field id="person-location" label={t("settings.location")}>
+                      <Input
+                        id="person-location"
+                        value={person.location}
+                        onChange={(event) =>
+                          touch(setPerson)({
+                            ...person,
+                            location: event.target.value as Person["location"],
+                          })
+                        }
+                      />
+                    </Field>
+                    <Field id="person-locale" label={t("settings.locale")}>
+                      <Input
+                        id="person-locale"
+                        value={person.locale ?? ""}
+                        onChange={(event) =>
+                          touch(setPerson)({ ...person, locale: event.target.value })
+                        }
+                      />
+                    </Field>
+                  </div>
 
-        <Row fillWidth gap="16" s={{ direction: "column" }}>
-          <Column fillWidth gap="4">
-            <Input
-              id="person-name"
-              label={t("settings.name")}
-              value={person.name}
-              onChange={(event) => touch(setPerson)({ ...person, name: event.target.value })}
-            />
-          </Column>
-          <Column fillWidth gap="4">
-            <Input
-              id="person-role"
-              label={t("settings.role")}
-              value={person.role}
-              onChange={(event) => touch(setPerson)({ ...person, role: event.target.value })}
-            />
-          </Column>
-        </Row>
-
-        <Column fillWidth gap="8">
-          <Text variant="label-default-s">{t("settings.avatar")}</Text>
-          {person.avatar ? (
-            <Column fillWidth gap="8">
-              <Column style={{ width: "160px" }}>
-                <Media
-                  src={person.avatar}
-                  alt={person.name}
-                  aspectRatio="1 / 1"
-                  radius="m"
-                  border="neutral-alpha-weak"
-                  unoptimized
-                  sizes="160px"
-                />
-              </Column>
-              <Row gap="8">
-                <Button
-                  size="s"
-                  variant="secondary"
-                  type="button"
-                  onClick={() => setPickerOpen(true)}
-                >
-                  {t("common.chooseImage")}
-                </Button>
-                <Button
-                  size="s"
-                  variant="tertiary"
-                  type="button"
-                  onClick={() => touch(setPerson)({ ...person, avatar: "" })}
-                >
-                  {t("common.delete")}
-                </Button>
-              </Row>
-            </Column>
-          ) : (
-            <Button
-              variant="secondary"
-              prefixIcon="image"
-              type="button"
-              onClick={() => setPickerOpen(true)}
-            >
-              {t("common.chooseImage")}
-            </Button>
+                  <Field
+                    id="person-languages"
+                    label={t("settings.languages")}
+                    hint={t("settings.languagesHint")}
+                  >
+                    <Input
+                      id="person-languages"
+                      value={languages}
+                      onChange={(event) => touch(setLanguages)(event.target.value)}
+                    />
+                  </Field>
+                </div>
+              </CardContent>
+            </Card>
           )}
-        </Column>
 
-        <Row fillWidth gap="16" s={{ direction: "column" }}>
-          <Column fillWidth gap="4">
-            <Input
-              id="person-email"
-              label={t("settings.email")}
-              type="email"
-              value={person.email}
-              onChange={(event) => touch(setPerson)({ ...person, email: event.target.value })}
-            />
-          </Column>
-          <Column fillWidth gap="4">
-            <Input
-              id="person-city"
-              label={t("settings.city")}
-              value={person.city ?? ""}
-              onChange={(event) => touch(setPerson)({ ...person, city: event.target.value })}
-            />
-          </Column>
-        </Row>
+          {activeTab === "home" && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("settings.home")}</CardTitle>
+                <CardDescription>{t("settings.homeHeroHint")}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="sa-stack">
+                  <Field
+                    id="home-description"
+                    label={t("common.description")}
+                    hint={t("settings.homeHint")}
+                  >
+                    <Input
+                      id="home-description"
+                      value={home.description}
+                      onChange={(event) =>
+                        touch(setHome)({ ...home, description: event.target.value })
+                      }
+                    />
+                  </Field>
 
-        <Row fillWidth gap="16" s={{ direction: "column" }}>
-          <Column fillWidth gap="4">
-            <Input
-              id="person-location"
-              label={t("settings.location")}
-              description={t("settings.location")}
-              value={person.location}
-              onChange={(event) =>
-                touch(setPerson)({ ...person, location: event.target.value as Person["location"] })
-              }
-            />
-          </Column>
-          <Column fillWidth gap="4">
-            <Input
-              id="person-locale"
-              label={t("settings.locale")}
-              value={person.locale ?? ""}
-              onChange={(event) => touch(setPerson)({ ...person, locale: event.target.value })}
-            />
-          </Column>
-        </Row>
+                  <Field id="home-headline" label={t("settings.headline")}>
+                    <Input
+                      id="home-headline"
+                      value={home.headline}
+                      onChange={(event) =>
+                        touch(setHome)({ ...home, headline: event.target.value })
+                      }
+                    />
+                  </Field>
 
-        <Column fillWidth gap="4">
-          <Input
-            id="person-languages"
-            label={t("settings.languages")}
-            description={t("settings.languagesHint")}
-            value={languages}
-            onChange={(event) => touch(setLanguages)(event.target.value)}
-          />
-        </Column>
-      </PanelSection>
+                  <Field id="home-subline" label={t("settings.subline")}>
+                    <Textarea
+                      id="home-subline"
+                      rows={3}
+                      value={home.subline}
+                      onChange={(event) =>
+                        touch(setHome)({ ...home, subline: event.target.value })
+                      }
+                    />
+                  </Field>
 
-      <PanelSection title={t("settings.uploads")}>
-        <Column fillWidth gap="4">
-          <Input
-            id="upload-limit"
-            label={t("settings.uploadLimit")}
-            description={t("settings.uploadLimitHint")}
-            value={uploadLimit}
-            onChange={(event) => touch(setUploadLimit)(event.target.value)}
-          />
-        </Column>
-      </PanelSection>
+                  <div
+                    className="sa-row-between"
+                    style={{
+                      padding: 12,
+                      border: "1px solid var(--sa-border)",
+                      borderRadius: "var(--sa-radius-md)",
+                    }}
+                  >
+                    <div className="sa-field" style={{ flex: 1 }}>
+                      <label htmlFor="home-badge-title" className="sa-label">
+                        {t("settings.badgeText")}
+                      </label>
+                      <Input
+                        id="home-badge-title"
+                        value={home.featured.title}
+                        onChange={(event) =>
+                          touch(setHome)({
+                            ...home,
+                            featured: { ...home.featured, title: event.target.value },
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="sa-row" style={{ gap: 8, paddingTop: 20 }}>
+                      <span className="sa-text-xs sa-muted">
+                        {home.featured.display ? t("common.enabled") : t("common.disabled")}
+                      </span>
+                      <Switch
+                        checked={home.featured.display}
+                        label={t("settings.badgeText")}
+                        onCheckedChange={(checked) =>
+                          touch(setHome)({
+                            ...home,
+                            featured: { ...home.featured, display: checked },
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {activeTab === "general" && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("settings.language")}</CardTitle>
+                <CardDescription>{t("settings.languageHint")}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="sa-tabs-list">
+                  <button
+                    type="button"
+                    className={classNames(
+                      "sa-tabs-trigger",
+                      language === "id" && "sa-tabs-trigger--active",
+                    )}
+                    onClick={() => touch(setLanguage)("id")}
+                  >
+                    Bahasa Indonesia
+                  </button>
+                  <button
+                    type="button"
+                    className={classNames(
+                      "sa-tabs-trigger",
+                      language === "en" && "sa-tabs-trigger--active",
+                    )}
+                    onClick={() => touch(setLanguage)("en")}
+                  >
+                    English
+                  </button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {activeTab === "uploads" && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("settings.uploads")}</CardTitle>
+                <CardDescription>{t("settings.uploadLimitHint")}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Field
+                  id="upload-limit"
+                  label={t("settings.uploadLimit")}
+                  hint={t("settings.uploadLimitHint")}
+                >
+                  <Input
+                    id="upload-limit"
+                    type="number"
+                    min={1}
+                    max={100}
+                    style={{ maxWidth: 160 }}
+                    value={uploadLimit}
+                    onChange={(event) => touch(setUploadLimit)(event.target.value)}
+                  />
+                </Field>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
 
       <MediaPicker
         isOpen={pickerOpen}
         onClose={() => setPickerOpen(false)}
         onSelect={(url) => touch(setPerson)({ ...person, avatar: url })}
       />
-    </Column>
+    </div>
   );
 }

@@ -2,29 +2,34 @@
 
 import { useI18n } from "@/admin/I18nProvider";
 import { AdminApiError, saveSettings } from "@/admin/api";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Field,
+  Input,
+  Switch,
+  Textarea,
+} from "@/admin/ui";
 import { techStackIcons } from "@/resources/icons";
 import type { About } from "@/types";
-import {
-  Button,
-  Column,
-  Heading,
-  Icon,
-  IconButton,
-  Input,
-  Row,
-  Text,
-  Textarea,
-  ToggleButton,
-} from "@once-ui-system/core";
+import type { AdminLanguage } from "@/types/db.types";
+import { techIconKey } from "@/utils/techIcons";
+import { AlertCircle, Check, ChevronDown, Image as ImageIcon, Plus, Save, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type MouseEvent, type ReactNode, useState } from "react";
-import { Collapse } from "./Collapse";
-import { PanelSection } from "./PanelSection";
+import { MediaPicker } from "./MediaPicker";
 import { SocialRows, toSocial, toSocialFormRows } from "./SocialRows";
 import type { SocialFormRow } from "./SocialRows";
 
 type Experience = About["work"]["experiences"][number];
 type Institution = About["studies"]["institutions"][number];
+type AchievementItem = NonNullable<About["achievements"]>["items"][number];
 type Skill = About["technical"]["skills"][number];
 
 interface AboutEditorProps {
@@ -45,31 +50,43 @@ function lines(value: readonly ReactNode[] | undefined): string {
   return (value ?? []).map(toText).join("\n");
 }
 
-function experienceMeta(item: Experience): string {
-  return [item.role, item.timeframe].filter(Boolean).join(" · ");
-}
-
-function composeTimeframe(item: Experience | Institution): string {
-  const formatted = (v?: string): string => monthLabel(v);
-  if (!item.startMonth && !item.endMonth && item.current === undefined && !("timeframe" in item && item.timeframe)) return "";
-  if (item.startMonth || item.endMonth || item.current) {
-    const start = formatted(item.startMonth);
-    const end = formatted(item.endMonth);
-    return [start, item.current ? "Present" : end].filter(Boolean).join(" – ");
-  }
-  return "timeframe" in item ? item.timeframe ?? "" : "";
-}
-
-function monthLabel(value?: string): string {
+function monthLabel(value: string | undefined, language: AdminLanguage): string {
   if (!value) return "";
   const [year, month] = value.split("-").map(Number);
+  const locale = language === "id" ? "id-ID" : "en-US";
   return year && month
-    ? new Date(year, month - 1).toLocaleDateString(undefined, { month: "short", year: "numeric" })
+    ? new Date(year, month - 1).toLocaleDateString(locale, { month: "short", year: "numeric" })
     : value;
 }
 
+function composeTimeframe(
+  item: Experience | Institution,
+  language: AdminLanguage,
+  presentLabel: string,
+): string {
+  if (
+    !item.startMonth &&
+    !item.endMonth &&
+    item.current === undefined &&
+    !("timeframe" in item && item.timeframe)
+  ) {
+    return "";
+  }
+  if (item.startMonth || item.endMonth || item.current) {
+    const start = monthLabel(item.startMonth, language);
+    const end = monthLabel(item.endMonth, language);
+    return [start, item.current ? presentLabel : end].filter(Boolean).join(" – ");
+  }
+  return "timeframe" in item ? (item.timeframe ?? "") : "";
+}
+
+function experienceMeta(item: Experience, language: AdminLanguage, presentLabel: string): string {
+  return [item.role, composeTimeframe(item, language, presentLabel)].filter(Boolean).join(" · ");
+}
+
 export function AboutEditor({ initial }: AboutEditorProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const presentLabel = t("about.present");
   const router = useRouter();
 
   const [about, setAbout] = useState<About>(initial);
@@ -82,6 +99,23 @@ export function AboutEditor({ initial }: AboutEditorProps) {
   const [openSkills, setOpenSkills] = useState<boolean[]>(() =>
     initial.technical.skills.map(() => false),
   );
+  const [openExperiences, setOpenExperiences] = useState<boolean[]>(() =>
+    initial.work.experiences.map(() => false),
+  );
+  const [openStudies, setOpenStudies] = useState<boolean[]>(() =>
+    initial.studies.institutions.map(() => false),
+  );
+  const [openAchievements, setOpenAchievements] = useState<boolean[]>(() =>
+    (initial.achievements?.items ?? []).map(() => false),
+  );
+  const [achievementPickerIndex, setAchievementPickerIndex] = useState<number | null>(null);
+
+  const achievementsSection = about.achievements ?? { display: false, items: [] };
+
+  const update = (mutate: (current: About) => About) => {
+    setAbout(mutate);
+    setSaved(false);
+  };
 
   const toggleSkill = (index: number) =>
     setOpenSkills((current) => current.map((value, i) => (i === index ? !value : value)));
@@ -94,10 +128,6 @@ export function AboutEditor({ initial }: AboutEditorProps) {
     setOpenSkills((current) => current.filter((_, i) => i !== index));
   };
 
-  const [openExperiences, setOpenExperiences] = useState<boolean[]>(() =>
-    initial.work.experiences.map(() => false),
-  );
-
   const toggleExperience = (index: number) =>
     setOpenExperiences((current) => current.map((value, i) => (i === index ? !value : value)));
 
@@ -108,10 +138,6 @@ export function AboutEditor({ initial }: AboutEditorProps) {
     }));
     setOpenExperiences((current) => current.filter((_, i) => i !== index));
   };
-
-  const [openStudies, setOpenStudies] = useState<boolean[]>(() =>
-    initial.studies.institutions.map(() => false),
-  );
 
   const toggleStudy = (index: number) =>
     setOpenStudies((current) => current.map((value, i) => (i === index ? !value : value)));
@@ -124,10 +150,34 @@ export function AboutEditor({ initial }: AboutEditorProps) {
     setOpenStudies((current) => current.filter((_, i) => i !== index));
   };
 
-  const update = (mutate: (current: About) => About) => {
-    setAbout(mutate);
-    setSaved(false);
+  const toggleAchievement = (index: number) =>
+    setOpenAchievements((current) => current.map((value, i) => (i === index ? !value : value)));
+
+  const removeAchievement = (index: number) => {
+    update((c) => {
+      const currentSection = c.achievements ?? { display: false, items: [] };
+      return {
+        ...c,
+        achievements: {
+          ...currentSection,
+          items: currentSection.items.filter((_, i) => i !== index),
+        },
+      };
+    });
+    setOpenAchievements((current) => current.filter((_, i) => i !== index));
   };
+
+  const patchAchievement = (index: number, patch: Partial<AchievementItem>) =>
+    update((c) => {
+      const currentSection = c.achievements ?? { display: false, items: [] };
+      return {
+        ...c,
+        achievements: {
+          ...currentSection,
+          items: currentSection.items.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+        },
+      };
+    });
 
   const patchExperience = (index: number, patch: Partial<Experience>) =>
     update((current) => ({
@@ -162,7 +212,6 @@ export function AboutEditor({ initial }: AboutEditorProps) {
       },
     }));
 
-
   const messageFor = (code: string) => {
     switch (code) {
       case "unauthorized":
@@ -170,11 +219,6 @@ export function AboutEditor({ initial }: AboutEditorProps) {
       default:
         return t("error.request");
     }
-  };
-
-  const updateSocialLinks = (next: SocialFormRow[]) => {
-    setSocialLinks(next);
-    setSaved(false);
   };
 
   const handleSave = async () => {
@@ -204,614 +248,824 @@ export function AboutEditor({ initial }: AboutEditorProps) {
     }
   };
 
-  const visibilityToggle = (display: boolean, onToggle: () => void) => (
-    <ToggleButton
-      size="s"
-      prefixIcon={display ? "eye" : "eyeOff"}
-      label={display ? t("common.enabled") : t("common.disabled")}
-      selected={display}
-      aria-pressed={display}
-      onClick={onToggle}
-    />
+  const sectionSwitch = (display: boolean, label: string, onToggle: () => void) => (
+    <div className="sa-row" style={{ gap: 8 }}>
+      <span className="sa-text-xs sa-muted">
+        {display ? t("common.enabled") : t("common.disabled")}
+      </span>
+      <Switch checked={display} label={label} onCheckedChange={onToggle} />
+    </div>
   );
 
   return (
-    <Column fillWidth gap="24" maxWidth="xl">
+    <div className="sa-stack">
       <datalist id="icon-suggestions-about">
         {Object.keys(techStackIcons).map((slug) => (
           <option key={slug} value={slug} />
         ))}
       </datalist>
-      <Row fillWidth horizontal="between" vertical="center" wrap gap="12">
-        <Heading variant="display-strong-s">{t("about.title")}</Heading>
-        <Row gap="8" wrap vertical="center">
+
+      <div className="sa-page-header">
+        <div>
+          <h1 className="sa-page-title">{t("about.title")}</h1>
+        </div>
+        <div className="sa-row">
           {saved && (
-            <Text variant="body-default-s" onBackground="success-strong">
+            <Badge variant="success">
+              <Check size={12} />
               {t("common.saved")}
-            </Text>
+            </Badge>
           )}
-          <Button type="button" loading={saving} onClick={handleSave}>
+          <Button loading={saving} onClick={handleSave}>
+            {!saving && <Save />}
             {t("common.save")}
           </Button>
-        </Row>
-      </Row>
+        </div>
+      </div>
 
       {error && (
-        <Text variant="body-default-s" onBackground="danger-strong">
-          {error}
-        </Text>
+        <Alert variant="destructive" icon={<AlertCircle />}>
+          <span>{error}</span>
+        </Alert>
       )}
 
-      <PanelSection
-        title={t("about.toc")}
-        action={visibilityToggle(about.tableOfContent.display, () =>
-          update((c) => ({ ...c, tableOfContent: flip(c.tableOfContent) })),
-        )}
-      >
-        <Row fillWidth gap="8" wrap>
-          <ToggleButton
-            size="s"
-            label={t("about.tocSubItems")}
-            selected={about.tableOfContent.subItems}
-            onClick={() =>
-              update((c) => ({
-                ...c,
-                tableOfContent: { ...c.tableOfContent, subItems: !c.tableOfContent.subItems },
-              }))
-            }
-          />
-        </Row>
-      </PanelSection>
+      <div className="sa-grid-2">
+        <Card>
+          <CardHeader row>
+            <CardTitle>{t("about.toc")}</CardTitle>
+            {sectionSwitch(about.tableOfContent.display, t("about.toc"), () =>
+              update((c) => ({ ...c, tableOfContent: flip(c.tableOfContent) })),
+            )}
+          </CardHeader>
+          <CardContent>
+            <div className="sa-row-between">
+              <span className="sa-text-sm">{t("about.tocSubItems")}</span>
+              <Switch
+                checked={about.tableOfContent.subItems}
+                label={t("about.tocSubItems")}
+                onCheckedChange={(checked) =>
+                  update((c) => ({
+                    ...c,
+                    tableOfContent: { ...c.tableOfContent, subItems: checked },
+                  }))
+                }
+              />
+            </div>
+          </CardContent>
+        </Card>
 
-      <PanelSection
-        title={t("about.avatar")}
-        action={visibilityToggle(about.avatar.display, () =>
-          update((c) => ({ ...c, avatar: flip(c.avatar) })),
-        )}
-      />
+        <Card>
+          <CardHeader row>
+            <CardTitle>{t("about.avatar")}</CardTitle>
+            {sectionSwitch(about.avatar.display, t("about.avatar"), () =>
+              update((c) => ({ ...c, avatar: flip(c.avatar) })),
+            )}
+          </CardHeader>
+          <CardContent>
+            <Field id="about-calendar-link" label={t("about.calendar")}>
+              <div className="sa-row" style={{ gap: 10 }}>
+                <Input
+                  id="about-calendar-link"
+                  compact
+                  placeholder="https://cal.com/..."
+                  value={about.calendar.link}
+                  onChange={(event) =>
+                    update((c) => ({ ...c, calendar: { ...c.calendar, link: event.target.value } }))
+                  }
+                />
+                <Switch
+                  checked={about.calendar.display}
+                  label={t("about.calendar")}
+                  onCheckedChange={() => update((c) => ({ ...c, calendar: flip(c.calendar) }))}
+                />
+              </div>
+            </Field>
+          </CardContent>
+        </Card>
+      </div>
 
-      <PanelSection
-        title={t("about.calendar")}
-        action={visibilityToggle(about.calendar.display, () =>
-          update((c) => ({ ...c, calendar: flip(c.calendar) })),
-        )}
-      >
-        <Column fillWidth gap="4">
-          <Input
-            id="about-calendar-link"
-            label={t("about.calendarLink")}
-            value={about.calendar.link}
-            onChange={(event) =>
-              update((c) => ({ ...c, calendar: { ...c.calendar, link: event.target.value } }))
-            }
-          />
-        </Column>
-      </PanelSection>
+      <Card>
+        <CardHeader row>
+          <CardTitle>{t("about.intro")}</CardTitle>
+          {sectionSwitch(about.intro.display, t("about.intro"), () =>
+            update((c) => ({ ...c, intro: flip(c.intro) })),
+          )}
+        </CardHeader>
+        <CardContent>
+          <div className="sa-stack">
+            <Field id="about-intro-description" label={t("about.introDescription")}>
+              <Textarea
+                id="about-intro-description"
+                rows={4}
+                value={typeof about.intro.description === "string" ? about.intro.description : ""}
+                onChange={(event) =>
+                  update((c) => ({ ...c, intro: { ...c.intro, description: event.target.value } }))
+                }
+              />
+            </Field>
+            <Field id="about-seo-description" label={t("about.seoDescription")}>
+              <Textarea
+                id="about-seo-description"
+                rows={2}
+                value={about.description}
+                onChange={(event) => update((c) => ({ ...c, description: event.target.value }))}
+              />
+            </Field>
+          </div>
+        </CardContent>
+      </Card>
 
-      <PanelSection
-        title={t("about.intro")}
-        action={visibilityToggle(about.intro.display, () =>
-          update((c) => ({ ...c, intro: flip(c.intro) })),
-        )}
-      >
-        <Textarea
-          id="about-intro-description"
-          label={t("about.introDescription")}
-          lines={4}
-          value={typeof about.intro.description === "string" ? about.intro.description : ""}
-          onChange={(event) =>
-            update((c) => ({ ...c, intro: { ...c.intro, description: event.target.value } }))
-          }
-        />
-      </PanelSection>
-
-      <PanelSection title={t("about.seo")}>
-        <Textarea
-          id="about-seo-description"
-          label={t("about.seoDescription")}
-          lines={2}
-          value={about.description}
-          onChange={(event) => update((c) => ({ ...c, description: event.target.value }))}
-        />
-      </PanelSection>
-
-      <PanelSection
-        title={t("about.experiences")}
-        action={visibilityToggle(about.work.display, () =>
-          update((c) => ({ ...c, work: flip(c.work) })),
-        )}
-      >
-        <Row fillWidth gap="8" wrap>
-          <Button
-            size="s"
-            variant="tertiary"
-            type="button"
-            onClick={() => {
-              update((c) => ({
-                ...c,
-                work: {
-                  ...c.work,
-                  experiences: [
-                    ...c.work.experiences,
-                    { company: "", timeframe: "", role: "", achievements: [] },
-                  ],
-                },
-              }));
-              setOpenExperiences((current) => [...current, true]);
-            }}
-          >
-            {t("about.addExperience")}
-          </Button>
-        </Row>
-
-        {about.work.experiences.length === 0 ? (
-          <Text variant="body-default-xs" onBackground="neutral-weak">
-            {t("about.emptyExperience")}
-          </Text>
-        ) : (
-          <Column fillWidth gap="16">
-            {about.work.experiences.map((item, index) => (
-              <Column
-                key={index}
-                fillWidth
-                gap="0"
-                padding="12"
-                border="neutral-alpha-weak"
-                radius="m"
-              >
-                <Row fillWidth gap="8" vertical="center" wrap>
-                  <Row
-                    fillWidth
-                    gap="8"
-                    vertical="center"
-                    cursor="interactive"
-                    role="button"
-                    tabIndex={0}
-                    aria-expanded={openExperiences[index] ?? false}
-                    onClick={() => toggleExperience(index)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        toggleExperience(index);
-                      }
-                    }}
-                  >
-                    <Column fillWidth style={{ minWidth: 0 }}>
-                      <Text
-                        variant="body-strong-s"
-                        truncate
-                        onBackground={item.company ? undefined : "neutral-medium"}
-                      >
-                        {item.company || t("about.company")}
-                      </Text>
-                      {experienceMeta(item) && (
-                        <Text variant="body-default-xs" truncate onBackground="neutral-weak">
-                          {experienceMeta(item)}
-                        </Text>
-                      )}
-                    </Column>
-                    <Icon
-                      name="chevronDown"
-                      size="xs"
-                      onBackground="neutral-weak"
-                      style={{
-                        transform:
-                          (openExperiences[index] ?? false) ? "rotate(180deg)" : "rotate(0deg)",
-                        transition: "var(--transition-micro-medium)",
+      <Card>
+        <CardHeader row>
+          <CardTitle>{t("about.experiences")}</CardTitle>
+          <div className="sa-row" style={{ gap: 12 }}>
+            {sectionSwitch(about.work.display, t("about.experiences"), () =>
+              update((c) => ({ ...c, work: flip(c.work) })),
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                update((c) => ({
+                  ...c,
+                  work: {
+                    ...c.work,
+                    experiences: [
+                      ...c.work.experiences,
+                      { company: "", timeframe: "", role: "", achievements: [] },
+                    ],
+                  },
+                }));
+                setOpenExperiences((current) => [...current, true]);
+              }}
+            >
+              <Plus />
+              {t("about.addExperience")}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {about.work.experiences.length === 0 ? (
+            <p className="sa-text-xs sa-muted" style={{ margin: 0 }}>
+              {t("about.emptyExperience")}
+            </p>
+          ) : (
+            <div className="sa-stack-sm">
+              {about.work.experiences.map((item, index) => (
+                <div key={index} className="sa-accordion-item">
+                  <div className="sa-accordion-head">
+                    <button
+                      type="button"
+                      className="sa-accordion-trigger"
+                      aria-expanded={openExperiences[index] ?? false}
+                      onClick={() => toggleExperience(index)}
+                    >
+                      <div className="sa-stack-xs" style={{ minWidth: 0, flex: 1 }}>
+                        <span className="sa-text-sm sa-truncate" style={{ fontWeight: 500 }}>
+                          {item.company || t("about.company")}
+                        </span>
+                        {experienceMeta(item, language, presentLabel) && (
+                          <span className="sa-text-xs sa-muted sa-truncate">
+                            {experienceMeta(item, language, presentLabel)}
+                          </span>
+                        )}
+                      </div>
+                      <ChevronDown
+                        size={15}
+                        className="sa-muted"
+                        style={{
+                          transform:
+                            (openExperiences[index] ?? false) ? "rotate(180deg)" : "rotate(0deg)",
+                          transition: "transform 150ms ease",
+                        }}
+                      />
+                    </button>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      style={{ color: "var(--sa-destructive)" }}
+                      aria-label={t("common.delete")}
+                      onClick={(event: MouseEvent<HTMLButtonElement>) => {
+                        event.stopPropagation();
+                        removeExperience(index);
                       }}
-                    />
-                  </Row>
-                  <IconButton
-                    size="s"
-                    variant="ghost"
-                    icon="trash"
-                    aria-label={t("common.delete")}
-                    tooltip={t("common.delete")}
-                    onClick={(event: MouseEvent<HTMLButtonElement>) => {
-                      event.stopPropagation();
-                      removeExperience(index);
-                    }}
-                  />
-                </Row>
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
 
-                <Collapse open={openExperiences[index] ?? false}>
-                  <Column fillWidth gap="8" paddingTop="12">
-                    <Row fillWidth gap="8" wrap>
-                      <Column fillWidth gap="4" minWidth="160">
-                        <Input
-                          id={`exp-company-${index}`}
-                          label={t("about.company")}
-                          value={item.company}
-                          onChange={(event) =>
-                            patchExperience(index, { company: event.target.value })
-                          }
-                        />
-                      </Column>
-                      <Column fillWidth gap="4" minWidth="160">
-                        <Input
-                          id={`exp-start-${index}`}
-                          placeholder={t("about.startMonth")}
-                          aria-label={t("about.startMonth")}
-                          type="month"
-                          value={item.startMonth ?? ""}
-                          onChange={(event) =>
-                            patchExperience(index, {
-                              startMonth: event.target.value,
-                              timeframe: composeTimeframe({
-                                ...item,
-                                startMonth: event.target.value,
-                              }),
-                            })
-                          }
-                        />
-                      </Column>
-                      <Column fillWidth gap="4" minWidth="160">
-                        {item.current ? (
+                  {(openExperiences[index] ?? false) && (
+                    <div className="sa-accordion-body">
+                      <div className="sa-grid-2">
+                        <Field id={`exp-company-${index}`} label={t("about.company")}>
                           <Input
-                            id={`exp-end-${index}`}
-                            placeholder={t("about.endMonth")}
-                            aria-label={t("about.endMonth")}
-                            type="month"
-                            disabled
-                            value=""
-                            onChange={() => {}}
+                            id={`exp-company-${index}`}
+                            compact
+                            value={item.company}
+                            onChange={(event) =>
+                              patchExperience(index, { company: event.target.value })
+                            }
                           />
-                        ) : (
+                        </Field>
+                        <Field id={`exp-role-${index}`} label={t("about.role")}>
+                          <Input
+                            id={`exp-role-${index}`}
+                            compact
+                            value={item.role}
+                            onChange={(event) =>
+                              patchExperience(index, { role: event.target.value })
+                            }
+                          />
+                        </Field>
+                      </div>
+
+                      <div className="sa-grid-3">
+                        <Field id={`exp-start-${index}`} label={t("about.startMonth")}>
+                          <Input
+                            id={`exp-start-${index}`}
+                            compact
+                            type="month"
+                            value={item.startMonth ?? ""}
+                            onChange={(event) =>
+                              patchExperience(index, {
+                                startMonth: event.target.value,
+                                timeframe: composeTimeframe(
+                                  { ...item, startMonth: event.target.value },
+                                  language,
+                                  presentLabel,
+                                ),
+                              })
+                            }
+                          />
+                        </Field>
+                        <Field id={`exp-end-${index}`} label={t("about.endMonth")}>
                           <Input
                             id={`exp-end-${index}`}
-                            placeholder={t("about.endMonth")}
-                            aria-label={t("about.endMonth")}
+                            compact
                             type="month"
-                            value={item.endMonth ?? ""}
+                            disabled={item.current ?? false}
+                            value={item.current ? "" : (item.endMonth ?? "")}
                             onChange={(event) =>
                               patchExperience(index, {
                                 endMonth: event.target.value,
-                                timeframe: composeTimeframe({
-                                  ...item,
-                                  endMonth: event.target.value,
-                                }),
+                                timeframe: composeTimeframe(
+                                  { ...item, endMonth: event.target.value },
+                                  language,
+                                  presentLabel,
+                                ),
                               })
                             }
                           />
-                        )}
-                      </Column>
-                      <Column fillWidth gap="4" minWidth="160">
-                        <Text variant="label-default-s">{t("about.current")}</Text>
-                        <ToggleButton
-                          size="s"
-                          label={t("about.current")}
-                          selected={item.current ?? false}
-                          onClick={() =>
-                            patchExperience(index, {
-                              current: !item.current,
-                              timeframe: composeTimeframe({
-                                ...item,
-                                current: !item.current,
-                              }),
-                            })
-                          }
-                        />
-                      </Column>
-                      <Column fillWidth gap="4" minWidth="160">
-                        <Input
-                          id={`exp-role-${index}`}
-                          label={t("about.role")}
-                          value={item.role}
-                          onChange={(event) => patchExperience(index, { role: event.target.value })}
-                        />
-                      </Column>
-                    </Row>
-                    <Textarea
-                      id={`exp-achievements-${index}`}
-                      label={t("about.achievements")}
-                      description={t("about.achievementsHint")}
-                      lines={3}
-                      value={lines(item.achievements)}
-                      onChange={(event) =>
-                        patchExperience(index, { achievements: event.target.value.split("\n") })
-                      }
-                    />
-                  </Column>
-                </Collapse>
-              </Column>
-            ))}
-          </Column>
-        )}
-      </PanelSection>
+                        </Field>
+                        <Field label={t("about.current")}>
+                          <div className="sa-row" style={{ height: 32 }}>
+                            <Switch
+                              checked={item.current ?? false}
+                              label={t("about.current")}
+                              onCheckedChange={(checked) =>
+                                patchExperience(index, {
+                                  current: checked,
+                                  timeframe: composeTimeframe(
+                                    { ...item, current: checked },
+                                    language,
+                                    presentLabel,
+                                  ),
+                                })
+                              }
+                            />
+                            <span className="sa-text-xs sa-muted">{presentLabel}</span>
+                          </div>
+                        </Field>
+                      </div>
 
-      <PanelSection
-        title={t("about.studies")}
-        action={visibilityToggle(about.studies.display, () =>
-          update((c) => ({ ...c, studies: flip(c.studies) })),
-        )}
-      >
-        <Row fillWidth gap="8" wrap>
-          <Button
-            size="s"
-            variant="tertiary"
-            type="button"
-            onClick={() => {
-              update((c) => ({
-                ...c,
-                studies: {
-                  ...c.studies,
-                  institutions: [...c.studies.institutions, { name: "", description: "", startMonth: "", endMonth: "", current: false }],
-                },
-              }));
-              setOpenStudies((current) => [...current, true]);
-            }}
-          >
-            {t("about.addStudy")}
-          </Button>
-        </Row>
-
-        {about.studies.institutions.length === 0 ? (
-          <Text variant="body-default-xs" onBackground="neutral-weak">
-            {t("about.emptyStudy")}
-          </Text>
-        ) : (
-          <Column fillWidth gap="16">
-            {about.studies.institutions.map((item, index) => (
-              <Column
-                key={index}
-                fillWidth
-                gap="0"
-                padding="12"
-                border="neutral-alpha-weak"
-                radius="m"
-              >
-                <Row fillWidth gap="8" vertical="center" wrap>
-                  <Row
-                    fillWidth
-                    gap="8"
-                    vertical="center"
-                    cursor="interactive"
-                    role="button"
-                    tabIndex={0}
-                    aria-expanded={openStudies[index] ?? false}
-                    onClick={() => toggleStudy(index)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        toggleStudy(index);
-                      }
-                    }}
-                  >
-                    <Column fillWidth style={{ minWidth: 0 }}>
-                      <Text
-                        variant="body-strong-s"
-                        truncate
-                        onBackground={item.name ? undefined : "neutral-medium"}
+                      <Field
+                        id={`exp-achievements-${index}`}
+                        label={t("about.achievements")}
+                        hint={t("about.achievementsHint")}
                       >
-                        {item.name || t("about.institution")}
-                      </Text>
-                    </Column>
-                    <Icon
-                      name="chevronDown"
-                      size="xs"
-                      onBackground="neutral-weak"
-                      style={{
-                        transform:
-                          (openStudies[index] ?? false) ? "rotate(180deg)" : "rotate(0deg)",
-                        transition: "var(--transition-micro-medium)",
-                      }}
-                    />
-                  </Row>
-                  <IconButton
-                    size="s"
-                    variant="ghost"
-                    icon="trash"
-                    aria-label={t("common.delete")}
-                    tooltip={t("common.delete")}
-                    onClick={(event: MouseEvent<HTMLButtonElement>) => {
-                      event.stopPropagation();
-                      removeStudy(index);
-                    }}
-                  />
-                </Row>
-
-                <Collapse open={openStudies[index] ?? false}>
-                  <Column fillWidth gap="8" paddingTop="12">
-                    <Column fillWidth gap="4">
-                      <Input
-                        id={`study-name-${index}`}
-                        label={t("about.institution")}
-                        value={item.name}
-                        onChange={(event) => patchInstitution(index, { name: event.target.value })}
-                      />
-                    </Column>
-                    <Row fillWidth gap="8" wrap>
-                      <Column fillWidth gap="4" minWidth="160">
-                        <Input
-                          id={`study-start-${index}`}
-                          placeholder={t("about.startMonth")}
-                          aria-label={t("about.startMonth")}
-                          type="month"
-                          value={item.startMonth ?? ""}
+                        <Textarea
+                          id={`exp-achievements-${index}`}
+                          rows={3}
+                          value={lines(item.achievements)}
                           onChange={(event) =>
-                            patchInstitution(index, {
-                              startMonth: event.target.value,
-                              timeframe: composeTimeframe({ ...item, startMonth: event.target.value }),
-                            })
+                            patchExperience(index, { achievements: event.target.value.split("\n") })
                           }
                         />
-                      </Column>
-                      <Column fillWidth gap="4" minWidth="160">
-                        {item.current ? (
+                      </Field>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader row>
+          <CardTitle>{t("about.studies")}</CardTitle>
+          <div className="sa-row" style={{ gap: 12 }}>
+            {sectionSwitch(about.studies.display, t("about.studies"), () =>
+              update((c) => ({ ...c, studies: flip(c.studies) })),
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                update((c) => ({
+                  ...c,
+                  studies: {
+                    ...c.studies,
+                    institutions: [
+                      ...c.studies.institutions,
+                      { name: "", description: "", startMonth: "", endMonth: "", current: false },
+                    ],
+                  },
+                }));
+                setOpenStudies((current) => [...current, true]);
+              }}
+            >
+              <Plus />
+              {t("about.addStudy")}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {about.studies.institutions.length === 0 ? (
+            <p className="sa-text-xs sa-muted" style={{ margin: 0 }}>
+              {t("about.emptyStudy")}
+            </p>
+          ) : (
+            <div className="sa-stack-sm">
+              {about.studies.institutions.map((item, index) => (
+                <div key={index} className="sa-accordion-item">
+                  <div className="sa-accordion-head">
+                    <button
+                      type="button"
+                      className="sa-accordion-trigger"
+                      aria-expanded={openStudies[index] ?? false}
+                      onClick={() => toggleStudy(index)}
+                    >
+                      <div className="sa-stack-xs" style={{ minWidth: 0, flex: 1 }}>
+                        <span className="sa-text-sm sa-truncate" style={{ fontWeight: 500 }}>
+                          {item.name || t("about.institution")}
+                        </span>
+                        {composeTimeframe(item, language, presentLabel) && (
+                          <span className="sa-text-xs sa-muted sa-truncate">
+                            {composeTimeframe(item, language, presentLabel)}
+                          </span>
+                        )}
+                      </div>
+                      <ChevronDown
+                        size={15}
+                        className="sa-muted"
+                        style={{
+                          transform:
+                            (openStudies[index] ?? false) ? "rotate(180deg)" : "rotate(0deg)",
+                          transition: "transform 150ms ease",
+                        }}
+                      />
+                    </button>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      style={{ color: "var(--sa-destructive)" }}
+                      aria-label={t("common.delete")}
+                      onClick={(event: MouseEvent<HTMLButtonElement>) => {
+                        event.stopPropagation();
+                        removeStudy(index);
+                      }}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+
+                  {(openStudies[index] ?? false) && (
+                    <div className="sa-accordion-body">
+                      <Field id={`study-name-${index}`} label={t("about.institution")}>
+                        <Input
+                          id={`study-name-${index}`}
+                          compact
+                          value={item.name}
+                          onChange={(event) => patchInstitution(index, { name: event.target.value })}
+                        />
+                      </Field>
+
+                      <div className="sa-grid-3">
+                        <Field id={`study-start-${index}`} label={t("about.startMonth")}>
                           <Input
-                            id={`study-end-${index}`}
-                            placeholder={t("about.endMonth")}
-                            aria-label={t("about.endMonth")}
+                            id={`study-start-${index}`}
+                            compact
                             type="month"
-                            disabled
-                            value=""
-                            onChange={() => {}}
+                            value={item.startMonth ?? ""}
+                            onChange={(event) =>
+                              patchInstitution(index, {
+                                startMonth: event.target.value,
+                                timeframe: composeTimeframe(
+                                  { ...item, startMonth: event.target.value },
+                                  language,
+                                  presentLabel,
+                                ),
+                              })
+                            }
                           />
-                        ) : (
+                        </Field>
+                        <Field id={`study-end-${index}`} label={t("about.endMonth")}>
                           <Input
                             id={`study-end-${index}`}
-                            placeholder={t("about.endMonth")}
-                            aria-label={t("about.endMonth")}
+                            compact
                             type="month"
-                            value={item.endMonth ?? ""}
+                            disabled={item.current ?? false}
+                            value={item.current ? "" : (item.endMonth ?? "")}
                             onChange={(event) =>
                               patchInstitution(index, {
                                 endMonth: event.target.value,
-                                timeframe: composeTimeframe({ ...item, endMonth: event.target.value }),
+                                timeframe: composeTimeframe(
+                                  { ...item, endMonth: event.target.value },
+                                  language,
+                                  presentLabel,
+                                ),
                               })
                             }
                           />
-                        )}
-                      </Column>
-                      <Column fillWidth gap="4" minWidth="160">
-                        <Text variant="label-default-s">{t("about.current")}</Text>
-                        <ToggleButton
-                          size="s"
-                          label={t("about.current")}
-                          selected={item.current ?? false}
-                          onClick={() =>
-                            patchInstitution(index, {
-                              current: !item.current,
-                              timeframe: composeTimeframe({ ...item, current: !item.current }),
-                            })
+                        </Field>
+                        <Field label={t("about.current")}>
+                          <div className="sa-row" style={{ height: 32 }}>
+                            <Switch
+                              checked={item.current ?? false}
+                              label={t("about.current")}
+                              onCheckedChange={(checked) =>
+                                patchInstitution(index, {
+                                  current: checked,
+                                  timeframe: composeTimeframe(
+                                    { ...item, current: checked },
+                                    language,
+                                    presentLabel,
+                                  ),
+                                })
+                              }
+                            />
+                            <span className="sa-text-xs sa-muted">{presentLabel}</span>
+                          </div>
+                        </Field>
+                      </div>
+
+                      <Field id={`study-desc-${index}`} label={t("about.description")}>
+                        <Textarea
+                          id={`study-desc-${index}`}
+                          rows={3}
+                          value={typeof item.description === "string" ? item.description : ""}
+                          onChange={(event) =>
+                            patchInstitution(index, { description: event.target.value })
                           }
                         />
-                      </Column>
-                    </Row>
-                    <Textarea
-                      id={`study-desc-${index}`}
-                      label={t("about.description")}
-                      lines={3}
-                      value={typeof item.description === "string" ? item.description : ""}
-                      onChange={(event) =>
-                        patchInstitution(index, { description: event.target.value })
-                      }
-                    />
-                  </Column>
-                </Collapse>
-              </Column>
-            ))}
-          </Column>
-        )}
-      </PanelSection>
+                      </Field>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
-      <PanelSection
-        title={t("about.skills")}
-        action={visibilityToggle(about.technical.display, () =>
-          update((c) => ({ ...c, technical: flip(c.technical) })),
-        )}
-      >
-        <Row fillWidth gap="8" wrap>
-          <Button
-            size="s"
-            variant="tertiary"
-            type="button"
-            onClick={() => {
-              update((c) => ({
-                ...c,
-                technical: {
-                  ...c.technical,
-                  skills: [...c.technical.skills, { title: "" }],
-                },
-              }));
-              setOpenSkills((current) => [...current, true]);
-            }}
-          >
-            {t("about.addSkill")}
-          </Button>
-        </Row>
-
-        {about.technical.skills.length === 0 ? (
-          <Text variant="body-default-xs" onBackground="neutral-weak">
-            {t("about.emptySkill")}
-          </Text>
-        ) : (
-          <Column fillWidth gap="16">
-            {about.technical.skills.map((skill, index) => (
-              <Column
-                key={index}
-                fillWidth
-                gap="0"
-                padding="12"
-                border="neutral-alpha-weak"
-                radius="m"
-              >
-                <Row fillWidth gap="8" vertical="center" wrap>
-                  <Row
-                    fillWidth
-                    gap="8"
-                    vertical="center"
-                    cursor="interactive"
-                    role="button"
-                    tabIndex={0}
-                    aria-expanded={openSkills[index] ?? false}
-                    onClick={() => toggleSkill(index)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        toggleSkill(index);
-                      }
-                    }}
-                  >
-                    <Column fillWidth style={{ minWidth: 0 }}>
-                      <Text
-                        variant="body-strong-s"
-                        truncate
-                        onBackground={skill.title ? undefined : "neutral-medium"}
+      <Card>
+        <CardHeader row>
+          <CardTitle>{t("about.achievementsSection")}</CardTitle>
+          <div className="sa-row" style={{ gap: 12 }}>
+            {sectionSwitch(achievementsSection.display, t("about.achievementsSection"), () =>
+              update((c) => {
+                const currentSection = c.achievements ?? { display: false, items: [] };
+                return { ...c, achievements: flip(currentSection) };
+              }),
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                update((c) => {
+                  const currentSection = c.achievements ?? { display: false, items: [] };
+                  return {
+                    ...c,
+                    achievements: {
+                      ...currentSection,
+                      items: [
+                        ...currentSection.items,
+                        { title: "", issuer: "", date: "", description: "", link: "", image: "" },
+                      ],
+                    },
+                  };
+                });
+                setOpenAchievements((current) => [...current, true]);
+              }}
+            >
+              <Plus />
+              {t("about.addAchievementItem")}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {achievementsSection.items.length === 0 ? (
+            <p className="sa-text-xs sa-muted" style={{ margin: 0 }}>
+              {t("about.emptyAchievementItem")}
+            </p>
+          ) : (
+            <div className="sa-stack-sm">
+              {achievementsSection.items.map((item, index) => {
+                const meta = [item.issuer, monthLabel(item.date, language)]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <div key={index} className="sa-accordion-item">
+                    <div className="sa-accordion-head">
+                      <button
+                        type="button"
+                        className="sa-accordion-trigger"
+                        aria-expanded={openAchievements[index] ?? false}
+                        onClick={() => toggleAchievement(index)}
                       >
-                        {skill.title || t("about.skillTitle")}
-                      </Text>
-                    </Column>
-                    <Icon
-                      name="chevronDown"
-                      size="xs"
-                      onBackground="neutral-weak"
-                      style={{
-                        transform: (openSkills[index] ?? false) ? "rotate(180deg)" : "rotate(0deg)",
-                        transition: "var(--transition-micro-medium)",
-                      }}
-                    />
-                  </Row>
-                  <IconButton
-                    size="s"
-                    variant="ghost"
-                    icon="trash"
-                    aria-label={t("common.delete")}
-                    tooltip={t("common.delete")}
-                    onClick={(event: MouseEvent<HTMLButtonElement>) => {
-                      event.stopPropagation();
-                      removeSkill(index);
-                    }}
-                  />
-                </Row>
+                        <div className="sa-stack-xs" style={{ minWidth: 0, flex: 1 }}>
+                          <span className="sa-text-sm sa-truncate" style={{ fontWeight: 500 }}>
+                            {item.title || t("about.achievementTitle")}
+                          </span>
+                          {meta && <span className="sa-text-xs sa-muted sa-truncate">{meta}</span>}
+                        </div>
+                        <ChevronDown
+                          size={15}
+                          className="sa-muted"
+                          style={{
+                            transform:
+                              (openAchievements[index] ?? false)
+                                ? "rotate(180deg)"
+                                : "rotate(0deg)",
+                            transition: "transform 150ms ease",
+                          }}
+                        />
+                      </button>
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        style={{ color: "var(--sa-destructive)" }}
+                        aria-label={t("common.delete")}
+                        onClick={(event: MouseEvent<HTMLButtonElement>) => {
+                          event.stopPropagation();
+                          removeAchievement(index);
+                        }}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
 
-                <Collapse open={openSkills[index] ?? false}>
-                  <Column fillWidth gap="8" paddingTop="12">
-                    <Input
-                      id={`skill-icon-${index}`}
-                      label={t("common.icon")}
-                      list="icon-suggestions-about"
-                      value={skill.title}
-                      onChange={(event) => patchSkill(index, { title: event.target.value })}
-                    />
-                    {skill.title && techStackIcons[skill.title as keyof typeof techStackIcons] ? (
-                      <Icon name={skill.title as any} size="xl" onBackground="neutral-medium" />
-                    ) : null}
-                  </Column>
-                </Collapse>
-              </Column>
-            ))}
-          </Column>
-        )}
-      </PanelSection>
+                    {(openAchievements[index] ?? false) && (
+                      <div className="sa-accordion-body">
+                        <div className="sa-grid-2">
+                          <Field id={`ach-title-${index}`} label={t("about.achievementTitle")}>
+                            <Input
+                              id={`ach-title-${index}`}
+                              compact
+                              value={item.title}
+                              onChange={(event) =>
+                                patchAchievement(index, { title: event.target.value })
+                              }
+                            />
+                          </Field>
+                          <Field id={`ach-issuer-${index}`} label={t("about.achievementIssuer")}>
+                            <Input
+                              id={`ach-issuer-${index}`}
+                              compact
+                              value={item.issuer ?? ""}
+                              onChange={(event) =>
+                                patchAchievement(index, { issuer: event.target.value })
+                              }
+                            />
+                          </Field>
+                        </div>
 
-      <PanelSection title={t("about.social")}>
-        <Text variant="body-default-xs" onBackground="neutral-weak">
-          {t("about.socialHint")}
-        </Text>
-        <SocialRows rows={socialLinks} onChange={updateSocialLinks} context="about" />
-      </PanelSection>
+                        <div className="sa-grid-2">
+                          <Field id={`ach-date-${index}`} label={t("about.achievementDate")}>
+                            <Input
+                              id={`ach-date-${index}`}
+                              compact
+                              type="month"
+                              value={item.date ?? ""}
+                              onChange={(event) =>
+                                patchAchievement(index, { date: event.target.value })
+                              }
+                            />
+                          </Field>
+                          <Field id={`ach-link-${index}`} label={t("about.achievementLink")}>
+                            <Input
+                              id={`ach-link-${index}`}
+                              compact
+                              placeholder="https://..."
+                              value={item.link ?? ""}
+                              onChange={(event) =>
+                                patchAchievement(index, { link: event.target.value })
+                              }
+                            />
+                          </Field>
+                        </div>
 
-    </Column>
+                        <Field id={`ach-desc-${index}`} label={t("about.description")}>
+                          <Textarea
+                            id={`ach-desc-${index}`}
+                            rows={2}
+                            value={item.description ?? ""}
+                            onChange={(event) =>
+                              patchAchievement(index, { description: event.target.value })
+                            }
+                          />
+                        </Field>
+
+                        <Field label={t("about.achievementImage")}>
+                          <div className="sa-row-wrap" style={{ gap: 12 }}>
+                            {item.image && (
+                              <img
+                                src={item.image}
+                                alt={item.title || t("about.achievementImage")}
+                                style={{
+                                  width: 112,
+                                  aspectRatio: "16 / 9",
+                                  objectFit: "cover",
+                                  borderRadius: "var(--sa-radius-sm)",
+                                  border: "1px solid var(--sa-border)",
+                                }}
+                              />
+                            )}
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setAchievementPickerIndex(index)}
+                            >
+                              <ImageIcon />
+                              {t("common.chooseImage")}
+                            </Button>
+                            {item.image && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                style={{ color: "var(--sa-destructive)" }}
+                                onClick={() => patchAchievement(index, { image: "" })}
+                              >
+                                <Trash2 />
+                                {t("common.delete")}
+                              </Button>
+                            )}
+                          </div>
+                        </Field>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader row>
+          <CardTitle>{t("about.skills")}</CardTitle>
+          <div className="sa-row" style={{ gap: 12 }}>
+            {sectionSwitch(about.technical.display, t("about.skills"), () =>
+              update((c) => ({ ...c, technical: flip(c.technical) })),
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                update((c) => ({
+                  ...c,
+                  technical: {
+                    ...c.technical,
+                    skills: [...c.technical.skills, { title: "" }],
+                  },
+                }));
+                setOpenSkills((current) => [...current, true]);
+              }}
+            >
+              <Plus />
+              {t("about.addSkill")}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {about.technical.skills.length === 0 ? (
+            <p className="sa-text-xs sa-muted" style={{ margin: 0 }}>
+              {t("about.emptySkill")}
+            </p>
+          ) : (
+            <div className="sa-stack-sm">
+              {about.technical.skills.map((skill, index) => {
+                const iconKey =
+                  (skill.title && skill.title in techStackIcons
+                    ? skill.title
+                    : techIconKey(skill.title)) ??
+                  skill.tags?.[0]?.icon ??
+                  null;
+                const SkillIcon =
+                  iconKey && iconKey in techStackIcons
+                    ? techStackIcons[iconKey as keyof typeof techStackIcons]
+                    : null;
+
+                return (
+                  <div key={index} className="sa-accordion-item">
+                    <div className="sa-accordion-head">
+                      <button
+                        type="button"
+                        className="sa-accordion-trigger"
+                        aria-expanded={openSkills[index] ?? false}
+                        onClick={() => toggleSkill(index)}
+                      >
+                        <span className="sa-avatar sa-avatar--sm">
+                          {SkillIcon ? <SkillIcon size={16} /> : "#"}
+                        </span>
+                        <span
+                          className="sa-text-sm sa-truncate"
+                          style={{ fontWeight: 500, flex: 1 }}
+                        >
+                          {skill.title || t("about.skillTitle")}
+                        </span>
+                        <ChevronDown
+                          size={15}
+                          className="sa-muted"
+                          style={{
+                            transform:
+                              (openSkills[index] ?? false) ? "rotate(180deg)" : "rotate(0deg)",
+                            transition: "transform 150ms ease",
+                          }}
+                        />
+                      </button>
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        style={{ color: "var(--sa-destructive)" }}
+                        aria-label={t("common.delete")}
+                        onClick={(event: MouseEvent<HTMLButtonElement>) => {
+                          event.stopPropagation();
+                          removeSkill(index);
+                        }}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+
+                    {(openSkills[index] ?? false) && (
+                      <div className="sa-accordion-body">
+                        <Field id={`skill-icon-${index}`} label={t("common.icon")}>
+                          <Input
+                            id={`skill-icon-${index}`}
+                            compact
+                            list="icon-suggestions-about"
+                            value={skill.title}
+                            onChange={(event) =>
+                              patchSkill(index, { title: event.target.value, tags: undefined })
+                            }
+                          />
+                        </Field>
+                        {SkillIcon && (
+                          <div className="sa-row" style={{ gap: 8 }}>
+                            <SkillIcon size={24} />
+                            <span className="sa-text-xs sa-muted">{iconKey}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("about.social")}</CardTitle>
+          <CardDescription>{t("about.socialHint")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="sa-stack">
+            <SocialRows
+              rows={socialLinks}
+              onChange={(next) => {
+                setSocialLinks(next);
+                setSaved(false);
+              }}
+              context="about"
+            />
+          </div>
+        </CardContent>
+      </Card>
+      <MediaPicker
+        isOpen={achievementPickerIndex !== null}
+        onClose={() => setAchievementPickerIndex(null)}
+        onSelect={(url) => {
+          if (achievementPickerIndex !== null) {
+            patchAchievement(achievementPickerIndex, { image: url });
+          }
+        }}
+      />
+    </div>
   );
 }

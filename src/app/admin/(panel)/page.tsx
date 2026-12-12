@@ -1,6 +1,11 @@
-import { DashboardView } from "@/admin/components/DashboardView";
+import {
+  type DashboardOverview,
+  type DashboardStats,
+  DashboardView,
+} from "@/admin/components/DashboardView";
 import { SetupNotice } from "@/admin/components/SetupNotice";
 import { buildPublicationTrend } from "@/admin/trends";
+import { getAbout, getGallery, getSocial } from "@/lib/data/content";
 import { listLocalPosts } from "@/lib/server/local-posts";
 import { createServiceClient } from "@/lib/supabase/service";
 import { withSupabaseFallback } from "@/lib/supabase/status";
@@ -13,17 +18,53 @@ function recentFrom(rows: PostListItem[]): RecentPost[] {
   return [...rows].sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1)).slice(0, 5);
 }
 
-function localDashboard() {
-  const rows = listLocalPosts();
+function statsFrom(rows: PostListItem[]): DashboardStats {
+  let posts = 0;
+  let blogPublished = 0;
+  let projects = 0;
+  let projectPublished = 0;
+  let published = 0;
+  let drafts = 0;
+
+  for (const row of rows) {
+    if (row.type === "project") {
+      projects++;
+      if (row.status === "published") projectPublished++;
+    } else {
+      posts++;
+      if (row.status === "published") blogPublished++;
+    }
+
+    if (row.status === "published") published++;
+    else drafts++;
+  }
+
+  return { posts, blogPublished, projects, projectPublished, published, drafts };
+}
+
+async function loadOverview(): Promise<DashboardOverview> {
+  const [gallery, about, social] = await Promise.all([getGallery(), getAbout(), getSocial()]);
+
+  const galleryCount = gallery.images.filter((item) => !item.hidden).length;
+  const aboutSections = [
+    about.intro.display,
+    about.work.display && about.work.experiences.length > 0,
+    about.studies.display && about.studies.institutions.length > 0,
+    Boolean(about.achievements?.display && about.achievements.items.length > 0),
+    about.technical.display && about.technical.skills.length > 0,
+  ].filter(Boolean).length;
+  const socialCount = social.filter((item) => item.essential && item.link).length;
+
+  return { galleryCount, aboutSections, socialCount };
+}
+
+async function localDashboard() {
+  const [rows, overview] = await Promise.all([Promise.resolve(listLocalPosts()), loadOverview()]);
 
   return (
     <DashboardView
-      stats={{
-        posts: rows.filter((row) => row.type === "blog").length,
-        published: rows.filter((row) => row.status === "published").length,
-        drafts: rows.filter((row) => row.status === "draft").length,
-        projects: rows.filter((row) => row.type === "project").length,
-      }}
+      stats={statsFrom(rows)}
+      overview={overview}
       recent={recentFrom(rows)}
       posts={rows}
       trend={buildPublicationTrend(rows)}
@@ -36,15 +77,12 @@ export default async function AdminDashboard() {
     return await withSupabaseFallback(async () => {
       const supabase = createServiceClient();
 
-      const [posts, published, drafts, projects, postList] = await Promise.all([
-        countPosts(supabase, "type", "blog"),
-        countPosts(supabase, "status", "published"),
-        countPosts(supabase, "status", "draft"),
-        countPosts(supabase, "type", "project"),
+      const [postList, overview] = await Promise.all([
         supabase
           .from("posts")
           .select("id, title, slug, status, type, published_at, updated_at")
           .order("updated_at", { ascending: false }),
+        loadOverview(),
       ]);
 
       if (postList.error) throw postList.error;
@@ -53,7 +91,8 @@ export default async function AdminDashboard() {
 
       return (
         <DashboardView
-          stats={{ posts, published, drafts, projects }}
+          stats={statsFrom(rows)}
+          overview={overview}
           recent={recentFrom(rows)}
           posts={rows}
           trend={buildPublicationTrend(rows)}
@@ -64,18 +103,4 @@ export default async function AdminDashboard() {
     console.error("[dashboard]", error);
     return <SetupNotice />;
   }
-}
-
-async function countPosts(
-  supabase: ReturnType<typeof createServiceClient>,
-  column: "type" | "status",
-  value: string,
-) {
-  const { count, error } = await supabase
-    .from("posts")
-    .select("id", { count: "exact", head: true })
-    .eq(column, value);
-
-  if (error) throw error;
-  return count ?? 0;
 }

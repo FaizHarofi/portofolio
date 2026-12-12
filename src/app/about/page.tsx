@@ -3,6 +3,7 @@ import styles from "@/components/about/about.module.scss";
 import { getAbout, getFullName, getPageTitle, getPerson } from "@/lib/data/content";
 import { getSiteLanguage } from "@/lib/data/settings";
 import { baseURL, copy } from "@/resources";
+import type { SiteLanguage } from "@/types/db.types";
 import { techIconKey } from "@/utils/techIcons";
 import {
   Avatar,
@@ -15,31 +16,34 @@ import {
   Meta,
   Row,
   Schema,
+  SmartLink,
   Tag,
   Text,
 } from "@once-ui-system/core";
 import React from "react";
 
-function formatMonth(value?: string) {
+function formatMonth(value: string | undefined, language: SiteLanguage) {
   if (!value) return "";
   const [year, month] = value.split("-").map(Number);
-  return year && month ? new Date(year, month - 1).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : value;
+  const locale = language === "id" ? "id-ID" : "en-US";
+  return year && month
+    ? new Date(year, month - 1).toLocaleDateString(locale, { month: "short", year: "numeric" })
+    : value;
 }
 
-function timeframeValue(item: { timeframe?: string; startMonth?: string; endMonth?: string; current?: boolean }) {
+function timeframeValue(
+  item: { timeframe?: string; startMonth?: string; endMonth?: string; current?: boolean },
+  language: SiteLanguage,
+  presentLabel: string,
+) {
   return item.startMonth || item.endMonth || item.current
-    ? [formatMonth(item.startMonth), item.current ? "Present" : formatMonth(item.endMonth)].filter(Boolean).join(" – ")
+    ? [
+        formatMonth(item.startMonth, language),
+        item.current ? presentLabel : formatMonth(item.endMonth, language),
+      ]
+        .filter(Boolean)
+        .join(" – ")
     : item.timeframe;
-}
-
-function TimeframeFallback({ timeframe, startMonth, endMonth, current }: { timeframe: string; startMonth?: string; endMonth?: string; current?: boolean }) {
-  const format = (value?: string) => {
-    if (!value) return "";
-    const [year, month] = value.split("-").map(Number);
-    return year && month ? new Date(year, month - 1).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : value;
-  };
-  const value = startMonth || endMonth || current ? `${format(startMonth)} – ${current ? "Present" : format(endMonth)}` : timeframe;
-  return <Text variant="heading-default-xs" onBackground="neutral-weak">{value}</Text>;
 }
 
 export async function generateMetadata() {
@@ -57,7 +61,8 @@ export async function generateMetadata() {
 }
 
 export default async function About() {
-  const c = copy[await getSiteLanguage()];
+  const language = await getSiteLanguage();
+  const c = copy[language];
   const [about, person] = await Promise.all([getAbout(), getPerson()]);
   const title = await getPageTitle(c.aboutTitle);
   // An unset flag keeps the About default: the link is shown.
@@ -78,6 +83,11 @@ export default async function About() {
       title: c.studiesSection,
       display: about.studies.display && about.studies.institutions.length > 0,
       items: about.studies.institutions.map((institution) => institution.name),
+    },
+    {
+      title: c.achievementsSection,
+      display: Boolean(about.achievements?.display && about.achievements.items.length > 0),
+      items: (about.achievements?.items ?? []).map((item) => item.title),
     },
     {
       title: c.skillsSection,
@@ -243,7 +253,11 @@ export default async function About() {
                       <Text id={experience.company} variant="heading-strong-l">
                         {experience.company}
                       </Text>
-                      <TimeframeFallback timeframe={experience.timeframe} startMonth={experience.startMonth} endMonth={experience.endMonth} current={experience.current} />
+                      {timeframeValue(experience, language, c.present) && (
+                        <Text variant="heading-default-xs" onBackground="neutral-weak">
+                          {timeframeValue(experience, language, c.present)}
+                        </Text>
+                      )}
                     </Row>
                     <Text variant="body-default-s" onBackground="brand-weak" marginBottom="m">
                       {experience.role}
@@ -300,15 +314,83 @@ export default async function About() {
                       <Text id={institution.name} variant="heading-strong-l">
                         {institution.name}
                       </Text>
-                      {timeframeValue(institution) && (
+                      {timeframeValue(institution, language, c.present) && (
                         <Text variant="heading-default-xs" onBackground="neutral-weak">
-                          {timeframeValue(institution)}
+                          {timeframeValue(institution, language, c.present)}
                         </Text>
                       )}
                     </Row>
                     <Text variant="heading-default-xs" onBackground="neutral-weak">
                       {institution.description}
                     </Text>
+                  </Column>
+                ))}
+              </Column>
+            </>
+          )}
+
+          {about.achievements?.display && about.achievements.items.length > 0 && (
+            <>
+              <Heading
+                as="h2"
+                id={c.achievementsSection}
+                variant="display-strong-s"
+                marginBottom="m"
+              >
+                {c.achievementsSection}
+              </Heading>
+              <Column fillWidth gap="l" marginBottom="40">
+                {about.achievements.items.map((item, index) => (
+                  <Column key={`${item.title}-${index}`} fillWidth gap="4">
+                    <Row fillWidth horizontal="between" vertical="end" marginBottom="4" gap="12" wrap>
+                      <Text id={item.title} variant="heading-strong-l">
+                        {item.title}
+                      </Text>
+                      {item.date && (
+                        <Text variant="heading-default-xs" onBackground="neutral-weak">
+                          {formatMonth(item.date, language)}
+                        </Text>
+                      )}
+                    </Row>
+                    {item.issuer && (
+                      <Text variant="body-default-s" onBackground="brand-weak" marginBottom="4">
+                        {item.issuer}
+                      </Text>
+                    )}
+                    {item.description && (
+                      <Text variant="body-default-m" onBackground="neutral-weak">
+                        {item.description}
+                      </Text>
+                    )}
+                    {item.link && (
+                      <Row paddingTop="4">
+                        <SmartLink
+                          href={item.link}
+                          suffixIcon="arrowUpRightFromSquare"
+                          style={{ margin: "0", width: "fit-content" }}
+                        >
+                          <Text variant="body-default-s">{c.viewCredential}</Text>
+                        </SmartLink>
+                      </Row>
+                    )}
+                    {item.image && (
+                      <Row fillWidth paddingTop="12">
+                        <Row
+                          border="neutral-medium"
+                          radius="m"
+                          style={{ width: "100%", maxWidth: "24rem", overflow: "hidden" }}
+                        >
+                          <Media
+                            enlarge
+                            radius="m"
+                            aspectRatio="16 / 9"
+                            sizes="(max-width: 640px) 100vw, 384px"
+                            alt={item.title}
+                            src={item.image}
+                          />
+                        </Row>
+                      </Row>
+                    )}
                   </Column>
                 ))}
               </Column>
@@ -322,15 +404,31 @@ export default async function About() {
               </Heading>
               <Column fillWidth gap="l">
                 {about.technical.skills.map((skill, index) => (
-                  <Column key={`${skill}-${index}`} fillWidth gap="4">
+                  <Column key={`${skill.title}-${index}`} fillWidth gap="4">
                     {skill.tags?.length ? (
                       <Row wrap gap="16" paddingTop="8">
                         {skill.tags.map((tag, ti) => (
-                          <Icon key={ti} name={(tag.icon as any) ?? techIconKey(tag.name) ?? "html"} size="xl" />
+                          <span
+                            key={ti}
+                            title={tag.name}
+                            aria-label={tag.name}
+                            style={{ display: "inline-flex" }}
+                          >
+                            <Icon
+                              name={(tag.icon as any) ?? techIconKey(tag.name) ?? "html"}
+                              size="xl"
+                            />
+                          </span>
                         ))}
                       </Row>
                     ) : techIconKey(skill.title) ? (
-                      <Icon name={techIconKey(skill.title)!} size="xl" style={{ paddingTop: 8 }} />
+                      <span
+                        title={skill.title}
+                        aria-label={skill.title}
+                        style={{ display: "inline-flex", paddingTop: 8 }}
+                      >
+                        <Icon name={techIconKey(skill.title)!} size="xl" />
+                      </span>
                     ) : null}
                   </Column>
                 ))}

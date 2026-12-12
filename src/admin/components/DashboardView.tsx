@@ -3,28 +3,54 @@
 import { useI18n } from "@/admin/I18nProvider";
 import { Table1, type TableColumn } from "@/admin/components/Table1";
 import type { PublicationTrend } from "@/admin/trends";
-import type { IconName } from "@/resources/icons";
-import type { AdminLanguage, PostRow } from "@/types/db.types";
-import { formatDate } from "@/utils/formatDate";
 import {
-  Avatar,
+  Badge,
   Button,
   Card,
-  Column,
-  Grid,
-  Heading,
-  Icon,
-  LineChart,
-  Row,
-  Scroller,
-  StatusIndicator,
-  Tag,
-  Text,
-} from "@once-ui-system/core";
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/admin/ui";
+import type { AdminLanguage, PostRow } from "@/types/db.types";
+import { formatDate } from "@/utils/formatDate";
+import classNames from "classnames";
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  FileEdit,
+  FilePlus2,
+  FileText,
+  FolderKanban,
+  FolderPlus,
+  Globe,
+  Images,
+  Pencil,
+  Share2,
+  User,
+} from "lucide-react";
+import Link from "next/link";
 import type React from "react";
 import { useMemo, useState } from "react";
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 type RecentPost = Pick<PostRow, "id" | "title" | "slug" | "status" | "type" | "updated_at">;
+type IndicatorColor = "green" | "yellow" | "gray";
+
+export interface DashboardStats {
+  posts: number;
+  blogPublished: number;
+  projects: number;
+  projectPublished: number;
+  published: number;
+  drafts: number;
+}
+
+export interface DashboardOverview {
+  galleryCount: number;
+  aboutSections: number;
+  socialCount: number;
+}
 
 const MONTH_LABELS: Record<AdminLanguage, string[]> = {
   id: ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"],
@@ -36,238 +62,208 @@ function pointLabel(date: string, language: AdminLanguage): string {
   return `${month} ${date.slice(2, 4)}`;
 }
 
-interface StatCardProps {
+function KpiCard({
+  title,
+  value,
+  sub,
+  href,
+  icon: IconComp,
+}: {
   title: string;
-  value: string | number;
+  value: number;
+  sub: string;
   href?: string;
-}
-
-const StatCard: React.FC<StatCardProps> = ({ title, value, href }) => (
-  <Card
-    minWidth={12}
-    href={href}
-    paddingX="20"
-    paddingY="20"
-    radius="l"
-    fillWidth
-    direction="column"
-    border="neutral-alpha-weak"
-    background="transparent"
-    style={{ position: "relative", overflow: "hidden" }}
-  >
-    <Column fillWidth gap="12">
-      <Row fillWidth textVariant="label-default-s" onBackground="neutral-medium">
-        {title}
-      </Row>
-      <Heading variant="display-strong-xs">{value}</Heading>
-    </Column>
-  </Card>
-);
-
-interface ActivityItemProps {
-  avatar?: string;
-  action: string;
-  time: string;
-  href?: string;
-  icon: IconName;
-}
-
-const ActivityItem: React.FC<ActivityItemProps> = ({ avatar, action, time, href, icon }) => (
-  <Row fillWidth borderBottom="neutral-alpha-weak">
-    <Card
-      direction="column"
-      fitHeight
-      href={href}
-      background="transparent"
-      border="transparent"
-      fillWidth
-    >
-      <Row fillWidth horizontal="between" paddingX="24" height="64" vertical="center">
-        <Column fillWidth gap="8" minWidth="0">
-          <Text variant="body-default-s" truncate>
-            {action}
-          </Text>
-          <Row vertical="center" gap="12" data-scaling="90">
-            {avatar && <Avatar size="xs" src={avatar} />}
-            <Text variant="label-default-s" onBackground="neutral-weak">
-              {time}
-            </Text>
-          </Row>
-        </Column>
-        <Icon name={icon} size="xs" onBackground="neutral-weak" />
-      </Row>
+  icon: React.ComponentType<{ size?: number }>;
+}) {
+  const inner = (
+    <Card className={href ? "sa-card-link" : undefined}>
+      <CardHeader row>
+        <span className="sa-text-sm" style={{ fontWeight: 500 }}>
+          {title}
+        </span>
+        <span className="sa-muted" style={{ display: "inline-flex" }}>
+          <IconComp size={16} />
+        </span>
+      </CardHeader>
+      <CardContent>
+        <div className="sa-kpi-value">{value}</div>
+        <p className="sa-text-xs sa-muted" style={{ margin: "4px 0 0" }}>
+          {sub}
+        </p>
+      </CardContent>
     </Card>
-  </Row>
-);
+  );
 
-const getStatusVariant = (status: string): "green" | "yellow" | "red" | "gray" => {
-  switch (status.toLowerCase()) {
-    case "on track":
-    case "active":
-    case "published":
-    case "online":
-      return "green";
-    case "at risk":
-    case "draft":
-    case "pending":
-      return "yellow";
-    case "delayed":
-    case "error":
-      return "red";
-    default:
-      return "gray";
-  }
-};
-
-interface StatusItemProps {
-  name: string;
-  status: string;
-  href?: string;
-  icon: IconName;
+  if (!href) return inner;
+  return <Link href={href}>{inner}</Link>;
 }
-
-const StatusItem: React.FC<StatusItemProps> = ({ name, status, icon, href = "#" }) => (
-  <Row fillWidth borderBottom="neutral-alpha-weak">
-    <Card direction="column" background="transparent" href={href} border="transparent" fillWidth>
-      <Row fillWidth horizontal="between" height="64" vertical="center" paddingX="24">
-        <Row vertical="center" gap="12">
-          <Icon name={icon} size="xs" onBackground="neutral-weak" />
-          <Text variant="body-default-s">{name}</Text>
-        </Row>
-        <Row vertical="center" gap="12">
-          <Text variant="body-default-xs" onBackground="neutral-weak">
-            {status}
-          </Text>
-          <StatusIndicator color={getStatusVariant(status)} />
-        </Row>
-      </Row>
-    </Card>
-  </Row>
-);
 
 export function DashboardView({
   stats,
+  overview,
   recent,
   posts = [],
   trend,
 }: {
-  stats: { posts: number; published: number; drafts: number; projects: number };
+  stats: DashboardStats;
+  overview: DashboardOverview;
   recent: RecentPost[];
   posts?: RecentPost[];
   trend: PublicationTrend;
 }) {
   const { t, language } = useI18n();
+  const [activeTab, setActiveTab] = useState<"overview" | "content">("overview");
   const [statusTab, setStatusTab] = useState<"all" | "blog" | "project">("all");
+  const [tableType, setTableType] = useState<"all" | "blog" | "project">("all");
 
-  const tableData = posts.length > 0 ? posts : recent;
+  const tableData = useMemo(() => {
+    const base = posts.length > 0 ? posts : recent;
+    if (tableType === "all") return base;
+    return base.filter((item) => item.type === tableType);
+  }, [posts, recent, tableType]);
 
   const trendData = useMemo(
-    () => trend.data.map((point) => ({ ...point, label: pointLabel(point.date, language) })),
+    () =>
+      trend.data.map((point) => ({
+        name: pointLabel(point.date, language),
+        published: point.published,
+      })),
     [trend, language],
   );
 
   const tableColumns: TableColumn<RecentPost>[] = [
     {
       key: "title",
-      title: <Text variant="label-default-s">Item</Text>,
+      title: t("dashboard.tableItem"),
       render: (item) => (
-        <Column gap="2" minWidth="0">
-          <Text variant="label-default-s" truncate>
+        <div className="sa-stack-xs" style={{ minWidth: 180 }}>
+          <span style={{ fontWeight: 500 }} className="sa-truncate">
             {item.title}
-          </Text>
-          <Text variant="body-default-xs" onBackground="neutral-weak">
-            /{item.type === "project" ? "work" : "blog"}/{item.slug}
-          </Text>
-        </Column>
+          </span>
+          <span className="sa-text-xs sa-muted">
+            /{item.type === "project" ? "project" : "blog"}/{item.slug}
+          </span>
+        </div>
       ),
     },
     {
       key: "type",
-      title: <Text variant="label-default-s">Type</Text>,
+      title: t("dashboard.tableType"),
       render: (item) => (
-        <Tag size="s" variant={item.type === "project" ? "brand" : "neutral"}>
+        <Badge variant={item.type === "project" ? "default" : "secondary"}>
           {item.type === "project" ? t("projects.title") : t("blog.title")}
-        </Tag>
+        </Badge>
       ),
     },
     {
       key: "date",
-      title: <Text variant="label-default-s">Date</Text>,
+      title: t("dashboard.tableDate"),
       render: (item) => (
-        <Text variant="label-default-s" onBackground="neutral-weak">
-          {formatDate(item.updated_at)}
-        </Text>
+        <span className="sa-text-xs sa-muted">{formatDate(item.updated_at, false, language)}</span>
       ),
     },
     {
       key: "status",
-      title: <Text variant="label-default-s">Status</Text>,
+      title: t("dashboard.tableStatus"),
       render: (item) => (
-        <Row gap="8" vertical="center">
-          <StatusIndicator color={item.status === "published" ? "green" : "yellow"} />
-          <Text variant="label-default-s">
-            {item.status === "published" ? t("dashboard.published") : t("dashboard.drafts")}
-          </Text>
-        </Row>
+        <Badge variant={item.status === "published" ? "success" : "warning"}>
+          <span
+            className={classNames(
+              "sa-dot",
+              item.status === "published" ? "sa-dot--green" : "sa-dot--yellow",
+            )}
+          />
+          {item.status === "published" ? t("dashboard.published") : t("dashboard.drafts")}
+        </Badge>
       ),
     },
     {
       key: "actions",
-      title: <Text variant="label-default-s">Action</Text>,
+      title: t("dashboard.tableAction"),
       align: "end",
       render: (item) => (
         <Button
-          size="s"
-          variant="tertiary"
+          size="sm"
+          variant="outline"
           href={item.type === "project" ? `/admin/project/${item.id}` : `/admin/blog/${item.id}`}
-          prefixIcon="pencil"
         >
+          <Pencil />
           {t("common.edit")}
         </Button>
       ),
     },
   ];
 
-  const statusItems = [
+  const statusItems: Array<{
+    name: string;
+    detail: string;
+    status: string;
+    color: IndicatorColor;
+    icon: React.ComponentType<{ size?: number }>;
+    type: "all" | "blog" | "project";
+    href: string;
+  }> = [
     {
-      name: `${t("blog.title")}: ${stats.posts} items`,
-      status: stats.published > 0 ? "Active" : "Draft",
-      icon: "book" as const,
+      name: t("blog.title"),
+      detail: `${stats.posts} ${t("dashboard.itemsUnit")} (${stats.blogPublished} ${t("dashboard.published").toLowerCase()})`,
+      status:
+        stats.blogPublished > 0
+          ? t("dashboard.statusActive")
+          : stats.posts > 0
+            ? t("dashboard.statusDraft")
+            : t("dashboard.statusEmpty"),
+      color: stats.blogPublished > 0 ? "green" : stats.posts > 0 ? "yellow" : "gray",
+      icon: FileText,
       type: "blog",
       href: "/admin/blog",
     },
     {
-      name: `${t("projects.title")}: ${stats.projects} showcase`,
-      status: stats.projects > 0 ? "On Track" : "Pending",
-      icon: "grid" as const,
+      name: t("projects.title"),
+      detail: `${stats.projects} ${t("dashboard.itemsUnit")} (${stats.projectPublished} ${t("dashboard.published").toLowerCase()})`,
+      status:
+        stats.projectPublished > 0
+          ? t("dashboard.statusActive")
+          : stats.projects > 0
+            ? t("dashboard.statusDraft")
+            : t("dashboard.statusEmpty"),
+      color: stats.projectPublished > 0 ? "green" : stats.projects > 0 ? "yellow" : "gray",
+      icon: FolderKanban,
       type: "project",
       href: "/admin/project",
     },
     {
-      name: "Gallery & Portfolio Media",
-      status: "Active",
-      icon: "gallery" as const,
+      name: t("dashboard.gallerySection"),
+      detail: `${overview.galleryCount} ${t("dashboard.itemsUnit")}`,
+      status: overview.galleryCount > 0 ? t("dashboard.statusActive") : t("dashboard.statusEmpty"),
+      color: overview.galleryCount > 0 ? "green" : "gray",
+      icon: Images,
       type: "all",
       href: "/admin/gallery",
     },
     {
-      name: "About Page & Bio",
-      status: "On Track",
-      icon: "person" as const,
+      name: t("dashboard.aboutSection"),
+      detail: `${overview.aboutSections} ${t("dashboard.sectionsUnit")}`,
+      status: overview.aboutSections > 0 ? t("dashboard.statusActive") : t("dashboard.statusEmpty"),
+      color: overview.aboutSections > 0 ? "green" : "gray",
+      icon: User,
       type: "all",
       href: "/admin/about",
     },
     {
-      name: "Social Media Links",
-      status: "Active",
-      icon: "openLink" as const,
+      name: t("dashboard.socialSection"),
+      detail: `${overview.socialCount} ${t("dashboard.linksUnit")}`,
+      status: overview.socialCount > 0 ? t("dashboard.statusActive") : t("dashboard.statusEmpty"),
+      color: overview.socialCount > 0 ? "green" : "gray",
+      icon: Share2,
       type: "all",
       href: "/admin/social",
     },
     {
-      name: "Site Status",
-      status: "Online",
-      icon: "globe" as const,
+      name: t("dashboard.siteStatus"),
+      detail: t("nav.viewSite"),
+      status: t("dashboard.statusOnline"),
+      color: "green",
+      icon: Globe,
       type: "all",
       href: "/",
     },
@@ -278,190 +274,329 @@ export function DashboardView({
   );
 
   return (
-    <Column fillWidth gap="m">
-      {/* Header with Title and Quick Action Buttons */}
-      <Column fillWidth gap="4" paddingTop="s" paddingX="16">
-        <Row vertical="center" fillWidth horizontal="between" gap="8" wrap>
-          <Heading variant="display-strong-s">{t("dashboard.title")}</Heading>
-          <Row gap="8">
-            <Button href="/admin/blog/new" prefixIcon="plus" size="s" data-border="rounded">
-              {t("dashboard.newPost")}
-            </Button>
-            <Button
-              href="/admin/project/new"
-              prefixIcon="plus"
-              size="s"
-              variant="secondary"
-              data-border="rounded"
-            >
-              {t("dashboard.newProject")}
-            </Button>
-          </Row>
-        </Row>
-        <Text variant="body-default-m" onBackground="neutral-medium">
-          {t("dashboard.subtitle")}
-        </Text>
-      </Column>
+    <div className="sa-stack">
+      <div className="sa-page-header">
+        <div>
+          <h1 className="sa-page-title">{t("dashboard.title")}</h1>
+          <p className="sa-page-subtitle">{t("dashboard.subtitle")}</p>
+        </div>
+        <div className="sa-row-wrap">
+          <Button href="/admin/blog/new">
+            <FilePlus2 />
+            {t("dashboard.newPost")}
+          </Button>
+          <Button href="/admin/project/new" variant="outline">
+            <FolderPlus />
+            {t("dashboard.newProject")}
+          </Button>
+        </div>
+      </div>
 
-      {/* Scroller with Stat Cards & Sparkline charts */}
-      <Scroller fadeColor="surface">
-        <Row fitWidth flex={1} gap="8">
-          <StatCard title={t("dashboard.posts")} value={stats.posts} href="/admin/blog" />
-          <StatCard title={t("dashboard.published")} value={stats.published} href="/admin/blog" />
-          <StatCard title={t("dashboard.drafts")} value={stats.drafts} href="/admin/blog" />
-          <StatCard title={t("dashboard.projects")} value={stats.projects} href="/admin/project" />
-        </Row>
-      </Scroller>
-
-      {/* Publication trends */}
-      <LineChart
-        height={12}
-        minHeight={12}
-        border="neutral-alpha-weak"
-        axis="x"
-        grid="y"
-        title={t("dashboard.trendsTitle")}
-        description={t("dashboard.trendsDescription")}
-        date={{ format: "MMM" }}
-        series={[{ key: "published", color: "blue" }]}
-        legend={{ display: false }}
-        data={trendData}
-        emptyState={t("dashboard.trendsEmpty")}
-      />
-
-      {/* 2-Column Grid: Status overview & Recent activity */}
-      <Grid columns="2" m={{ columns: 1 }} gap="m" fillWidth>
-        {/* Column 1: Status */}
-        <Column fillWidth border="neutral-alpha-weak" radius="l" overflow="hidden" height={22}>
-          <Row
-            vertical="center"
-            horizontal="between"
-            fillWidth
-            paddingLeft="24"
-            paddingRight="12"
-            paddingY="12"
-            gap="m"
-            wrap
-          >
-            <Heading wrap="nowrap" variant="heading-strong-s">
-              Content status
-            </Heading>
-            <Row gap="4">
-              <Button
-                weight="default"
-                variant={statusTab === "all" ? "primary" : "secondary"}
-                size="s"
-                onClick={() => setStatusTab("all")}
-              >
-                All
-              </Button>
-              <Button
-                weight="default"
-                variant={statusTab === "blog" ? "primary" : "secondary"}
-                size="s"
-                onClick={() => setStatusTab("blog")}
-              >
-                {t("blog.title")}
-              </Button>
-              <Button
-                weight="default"
-                variant={statusTab === "project" ? "primary" : "secondary"}
-                size="s"
-                onClick={() => setStatusTab("project")}
-              >
-                {t("projects.title")}
-              </Button>
-            </Row>
-          </Row>
-
-          <Column fillWidth border="neutral-alpha-weak" topRadius="l" overflowY="auto">
-            {filteredStatusItems.map((item, index) => (
-              <StatusItem
-                key={index}
-                name={item.name}
-                status={item.status}
-                icon={item.icon}
-                href={item.href}
-              />
-            ))}
-          </Column>
-        </Column>
-
-        {/* Column 2: Recent Activity */}
-        <Column border="neutral-alpha-weak" radius="l" fillWidth overflow="hidden" height={22}>
-          <Row
-            fillWidth
-            vertical="center"
-            horizontal="between"
-            paddingLeft="24"
-            paddingRight="12"
-            paddingY="12"
-            gap="16"
-            wrap
-          >
-            <Heading wrap="nowrap" variant="heading-strong-s">
-              Recent activity
-            </Heading>
-            <Button
-              size="s"
-              weight="default"
-              variant="secondary"
-              suffixIcon="chevronRight"
-              href="/admin/blog"
-            >
-              View all
-            </Button>
-          </Row>
-          <Column fillWidth border="neutral-alpha-weak" topRadius="l" overflowY="auto">
-            {recent.length === 0 ? (
-              <Column padding="24" center fill>
-                <Text variant="body-default-m" onBackground="neutral-weak">
-                  {t("dashboard.noPosts")}
-                </Text>
-              </Column>
-            ) : (
-              recent.map((post, index) => (
-                <ActivityItem
-                  key={post.id || index}
-                  action={`Updated "${post.title}"`}
-                  time={formatDate(post.updated_at)}
-                  icon={post.type === "project" ? "grid" : "pencil"}
-                  href={
-                    post.type === "project" ? `/admin/project/${post.id}` : `/admin/blog/${post.id}`
-                  }
-                />
-              ))
+      <div>
+        <div className="sa-tabs-list" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "overview"}
+            className={classNames(
+              "sa-tabs-trigger",
+              activeTab === "overview" && "sa-tabs-trigger--active",
             )}
-          </Column>
-        </Column>
-      </Grid>
+            onClick={() => setActiveTab("overview")}
+          >
+            {t("nav.sectionOverview")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "content"}
+            className={classNames(
+              "sa-tabs-trigger",
+              activeTab === "content" && "sa-tabs-trigger--active",
+            )}
+            onClick={() => setActiveTab("content")}
+          >
+            {t("blog.title")} &amp; {t("projects.title")} ({posts.length || recent.length})
+          </button>
+        </div>
+      </div>
 
-      {/* Interactive Data Table referencing Table1 */}
-      <Table1
-        background="surface"
-        heading={
-          <Row gap="8" vertical="center">
-            <Text variant="label-default-m">
+      {activeTab === "overview" ? (
+        <div className="sa-stack">
+          <div className="sa-grid-4">
+            <KpiCard
+              title={t("dashboard.posts")}
+              value={stats.posts}
+              sub={`${stats.blogPublished} ${t("dashboard.published").toLowerCase()}`}
+              href="/admin/blog"
+              icon={FileText}
+            />
+            <KpiCard
+              title={t("dashboard.projects")}
+              value={stats.projects}
+              sub={`${stats.projectPublished} ${t("dashboard.published").toLowerCase()}`}
+              href="/admin/project"
+              icon={FolderKanban}
+            />
+            <KpiCard
+              title={t("dashboard.published")}
+              value={stats.published}
+              sub={`${t("blog.title")} & ${t("projects.title")}`}
+              icon={CheckCircle2}
+            />
+            <KpiCard
+              title={t("dashboard.drafts")}
+              value={stats.drafts}
+              sub={`${t("blog.title")} & ${t("projects.title")}`}
+              icon={FileEdit}
+            />
+          </div>
+
+          <div className="sa-grid-7">
+            <Card className="sa-col-4">
+              <CardHeader>
+                <CardTitle>{t("dashboard.trendsTitle")}</CardTitle>
+                <CardDescription>{t("dashboard.trendsDescription")}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {trendData.length === 0 ? (
+                  <div
+                    className="sa-muted sa-text-sm"
+                    style={{
+                      height: 280,
+                      display: "grid",
+                      placeItems: "center",
+                    }}
+                  >
+                    {t("dashboard.trendsEmpty")}
+                  </div>
+                ) : (
+                  <div style={{ width: "100%", height: 280 }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={trendData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                        <XAxis
+                          dataKey="name"
+                          stroke="var(--sa-muted-fg)"
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                        />
+                        <YAxis
+                          allowDecimals={false}
+                          stroke="var(--sa-muted-fg)"
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                        />
+                        <Tooltip
+                          cursor={{ fill: "var(--sa-muted)", opacity: 0.55 }}
+                          contentStyle={{
+                            background: "var(--sa-popover)",
+                            color: "var(--sa-popover-fg)",
+                            border: "1px solid var(--sa-border)",
+                            borderRadius: "var(--sa-radius-md)",
+                            fontSize: 12.5,
+                          }}
+                        />
+                        <Bar
+                          dataKey="published"
+                          name={t("dashboard.published")}
+                          fill="var(--sa-primary)"
+                          radius={[5, 5, 0, 0]}
+                          maxBarSize={42}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="sa-col-3">
+              <CardHeader row>
+                <div className="sa-stack-xs">
+                  <CardTitle>{t("dashboard.recentActivity")}</CardTitle>
+                  <CardDescription>
+                    {recent.length} {t("dashboard.itemsUnit")}
+                  </CardDescription>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setActiveTab("content")}
+                >
+                  {t("dashboard.viewAll")}
+                  <ArrowUpRight />
+                </Button>
+              </CardHeader>
+              <CardContent>
+                {recent.length === 0 ? (
+                  <div
+                    className="sa-muted sa-text-sm"
+                    style={{ padding: "48px 12px", textAlign: "center" }}
+                  >
+                    {t("dashboard.noPosts")}
+                  </div>
+                ) : (
+                  <div className="sa-stack-xs">
+                    {recent.map((post) => (
+                      <Link
+                        key={post.id}
+                        href={
+                          post.type === "project"
+                            ? `/admin/project/${post.id}`
+                            : `/admin/blog/${post.id}`
+                        }
+                        className="sa-list-item"
+                      >
+                        <div className="sa-row" style={{ gap: 10, minWidth: 0, flex: 1 }}>
+                          <span className="sa-avatar sa-avatar--sm">
+                            {post.type === "project" ? (
+                              <FolderKanban size={14} />
+                            ) : (
+                              <FileText size={14} />
+                            )}
+                          </span>
+                          <div className="sa-stack-xs" style={{ minWidth: 0, flex: 1 }}>
+                            <span
+                              className="sa-text-sm sa-truncate"
+                              style={{ fontWeight: 500 }}
+                            >
+                              {post.title}
+                            </span>
+                            <span className="sa-text-xs sa-muted sa-truncate">
+                              {formatDate(post.updated_at, false, language)}
+                            </span>
+                          </div>
+                        </div>
+                        <Badge variant={post.status === "published" ? "success" : "warning"}>
+                          {post.status === "published"
+                            ? t("dashboard.published")
+                            : t("dashboard.drafts")}
+                        </Badge>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card>
+            <CardHeader row>
+              <div className="sa-stack-xs">
+                <CardTitle>{t("dashboard.contentStatus")}</CardTitle>
+                <CardDescription>{t("dashboard.subtitle")}</CardDescription>
+              </div>
+              <div className="sa-tabs-list">
+                {(["all", "blog", "project"] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    className={classNames(
+                      "sa-tabs-trigger",
+                      statusTab === tab && "sa-tabs-trigger--active",
+                    )}
+                    onClick={() => setStatusTab(tab)}
+                  >
+                    {tab === "all"
+                      ? t("dashboard.all")
+                      : tab === "blog"
+                        ? t("blog.title")
+                        : t("projects.title")}
+                  </button>
+                ))}
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="sa-grid-2">
+                {filteredStatusItems.map((item) => {
+                  const IconComp = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className="sa-list-item"
+                      style={{ border: "1px solid var(--sa-border)" }}
+                    >
+                      <div className="sa-row" style={{ gap: 10, minWidth: 0 }}>
+                        <span className="sa-avatar sa-avatar--sm">
+                          <IconComp size={14} />
+                        </span>
+                        <div className="sa-stack-xs" style={{ minWidth: 0 }}>
+                          <span className="sa-text-sm" style={{ fontWeight: 500 }}>
+                            {item.name}
+                          </span>
+                          <span className="sa-text-xs sa-muted">{item.detail}</span>
+                        </div>
+                      </div>
+                      <Badge
+                        variant={
+                          item.color === "green"
+                            ? "success"
+                            : item.color === "yellow"
+                              ? "warning"
+                              : "outline"
+                        }
+                      >
+                        <span className={classNames("sa-dot", `sa-dot--${item.color}`)} />
+                        {item.status}
+                      </Badge>
+                    </Link>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>
               {t("blog.title")} &amp; {t("projects.title")}
-            </Text>
-            <Tag size="s" variant="neutral">
-              {tableData.length}
-            </Tag>
-          </Row>
-        }
-        data={tableData}
-        columns={tableColumns}
-        selectable
-        getId={(i) => i.id}
-        showSearch
-        initialItemsPerPage={5}
-        itemsPerPageOptions={[5, 10, 25, 50]}
-        filterFn={(item, q) =>
-          [item.id, item.title, item.slug, item.type, item.status]
-            .filter(Boolean)
-            .some((v) => String(v).toLowerCase().includes(q))
-        }
-      />
-    </Column>
+            </CardTitle>
+            <CardDescription>{t("dashboard.subtitle")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table1
+              id="dashboard-content-table"
+              data={tableData}
+              columns={tableColumns}
+              selectable={false}
+              getId={(i) => i.id}
+              showSearch
+              initialItemsPerPage={10}
+              itemsPerPageOptions={[5, 10, 25, 50]}
+              toolbarExtra={
+                <div className="sa-tabs-list">
+                  {(["all", "blog", "project"] as const).map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      className={classNames(
+                        "sa-tabs-trigger",
+                        tableType === tab && "sa-tabs-trigger--active",
+                      )}
+                      onClick={() => setTableType(tab)}
+                    >
+                      {tab === "all"
+                        ? t("dashboard.all")
+                        : tab === "blog"
+                          ? t("blog.title")
+                          : t("projects.title")}
+                    </button>
+                  ))}
+                </div>
+              }
+              filterFn={(item, q) =>
+                [item.id, item.title, item.slug, item.type, item.status]
+                  .filter(Boolean)
+                  .some((v) => String(v).toLowerCase().includes(q))
+              }
+            />
+          </CardContent>
+        </Card>
+      )}
+    </div>
   );
 }

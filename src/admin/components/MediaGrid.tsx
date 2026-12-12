@@ -9,17 +9,25 @@ import {
   listMedia,
   uploadMedia,
 } from "@/admin/media";
-import { mediaKind } from "@/lib/media";
-import { Button, Checkbox, Column, Grid, Media, Row, Text } from "@once-ui-system/core";
-import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { Alert, Button, Checkbox, Input } from "@/admin/ui";
+import { type MediaKind, mediaKind } from "@/lib/media";
+import classNames from "classnames";
+import {
+  AlertCircle,
+  Check,
+  Copy,
+  File as FileIcon,
+  Loader2,
+  Music,
+  Search,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDialog } from "./ConfirmDialog";
 
-const previewBox: CSSProperties = {
-  width: "100%",
-  aspectRatio: "1 / 1",
-  objectFit: "cover",
-  display: "block",
-};
+type MediaFilter = "all" | MediaKind;
 
 function displayName(name: string): string {
   return name.split("/").pop() ?? name;
@@ -27,85 +35,72 @@ function displayName(name: string): string {
 
 function Preview({ file, onClick }: { file: MediaFile; onClick?: () => void }) {
   const kind = mediaKind(file);
-  const cursor = onClick ? "pointer" : "default";
 
   if (kind === "image") {
     return (
-      <Media
-        src={file.url}
-        alt={file.name}
-        aspectRatio="1 / 1"
-        radius="s"
-        sizes="(max-width: 640px) 50vw, 25vw"
-        unoptimized
-        style={{ cursor }}
+      <div
+        className="sa-media-thumb"
+        style={{ cursor: onClick ? "pointer" : "default" }}
         onClick={onClick}
-      />
+      >
+        <img src={file.url} alt={file.name} loading="lazy" />
+      </div>
     );
   }
 
   if (kind === "video") {
-    return <video src={file.url} controls preload="metadata" style={previewBox} />;
+    return (
+      <div className="sa-media-thumb" style={{ background: "#000" }}>
+        <video src={file.url} controls playsInline preload="metadata" />
+      </div>
+    );
   }
 
   if (kind === "audio") {
     return (
-      <Column
-        fillWidth
-        center
-        gap="8"
-        paddingY="40"
-        paddingX="8"
-        background="neutral-alpha-weak"
-        radius="s"
+      <div
+        className="sa-media-thumb"
+        style={{ flexDirection: "column", gap: 8, padding: 10 }}
       >
-        <Text variant="label-default-s" onBackground="neutral-weak">
-          {file.name.split(".").pop()?.toUpperCase()}
-        </Text>
+        <Music size={24} className="sa-muted" />
         <audio src={file.url} controls style={{ width: "100%" }} />
-      </Column>
+      </div>
     );
   }
 
   return (
-    <Column
-      fillWidth
-      center
-      gap="4"
-      paddingY="48"
-      paddingX="8"
-      border="neutral-alpha-weak"
-      borderStyle="dashed"
-      radius="s"
+    <div
+      className="sa-media-thumb"
+      style={{ flexDirection: "column", gap: 6, padding: 12, cursor: onClick ? "pointer" : "default" }}
       onClick={onClick}
     >
-      <Text variant="heading-strong-s" onBackground="neutral-weak">
+      <FileIcon size={24} className="sa-muted" />
+      <span className="sa-text-xs" style={{ fontWeight: 600 }}>
         {file.name.split(".").pop()?.toUpperCase()}
-      </Text>
-      <Text variant="body-default-xs" onBackground="neutral-weak">
-        {formatBytes(file.size)}
-      </Text>
-    </Column>
+      </span>
+    </div>
   );
 }
 
 interface MediaGridProps {
   onSelect?: (url: string) => void;
+  defaultFilter?: MediaFilter;
 }
 
-export function MediaGrid({ onSelect }: MediaGridProps) {
+export function MediaGrid({ onSelect, defaultFilter = "all" }: MediaGridProps) {
   const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const selectable = !onSelect;
   const [files, setFiles] = useState<MediaFile[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
+  const [filter, setFilter] = useState<MediaFilter>(defaultFilter);
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [limitMB, setLimitMB] = useState<number | null>(null);
-  // Pending delete waiting for a Yes in the confirm dialog.
   const [pendingDelete, setPendingDelete] = useState<string[] | null>(null);
 
   const refresh = useCallback(async () => {
@@ -137,6 +132,29 @@ export function MediaGrid({ onSelect }: MediaGridProps) {
       active = false;
     };
   }, []);
+
+  const counts = useMemo(() => {
+    const result: Record<MediaFilter, number> = {
+      all: files.length,
+      image: 0,
+      video: 0,
+      audio: 0,
+      file: 0,
+    };
+    for (const file of files) {
+      result[mediaKind(file)]++;
+    }
+    return result;
+  }, [files]);
+
+  const filteredFiles = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return files.filter((file) => {
+      if (filter !== "all" && mediaKind(file) !== filter) return false;
+      if (needle && !displayName(file.name).toLowerCase().includes(needle)) return false;
+      return true;
+    });
+  }, [files, filter, query]);
 
   const handleFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
@@ -172,15 +190,6 @@ export function MediaGrid({ onSelect }: MediaGridProps) {
     }
   };
 
-  const handleDelete = (name: string) => {
-    setPendingDelete([name]);
-  };
-
-  const handleDeleteSelected = () => {
-    if (selected.length === 0) return;
-    setPendingDelete(selected);
-  };
-
   const confirmDelete = async () => {
     if (!pendingDelete) return;
     const names = pendingDelete;
@@ -194,11 +203,20 @@ export function MediaGrid({ onSelect }: MediaGridProps) {
     );
   };
 
-  const allSelected = files.length > 0 && selected.length === files.length;
-  const someSelected = selected.length > 0 && !allSelected;
+  const visibleNames = useMemo(() => filteredFiles.map((file) => file.name), [filteredFiles]);
+  const selectedInView = useMemo(
+    () => visibleNames.filter((name) => selected.includes(name)),
+    [visibleNames, selected],
+  );
+  const allSelected = visibleNames.length > 0 && selectedInView.length === visibleNames.length;
+  const someSelected = selectedInView.length > 0 && !allSelected;
 
   const toggleAll = () => {
-    setSelected(allSelected ? [] : files.map((file) => file.name));
+    if (allSelected) {
+      setSelected((current) => current.filter((name) => !visibleNames.includes(name)));
+    } else {
+      setSelected((current) => [...new Set([...current, ...visibleNames])]);
+    }
   };
 
   const handleCopy = async (url: string) => {
@@ -207,53 +225,105 @@ export function MediaGrid({ onSelect }: MediaGridProps) {
     window.setTimeout(() => setCopied(null), 2000);
   };
 
+  const filterButtons: Array<{ value: MediaFilter; label: string }> = [
+    { value: "all", label: t("media.filterAll") },
+    { value: "image", label: t("media.filterImages") },
+    { value: "video", label: t("media.filterVideos") },
+    { value: "audio", label: t("media.filterAudio") },
+    { value: "file", label: t("media.filterFiles") },
+  ];
+
   return (
-    <Column fillWidth gap="16">
-      <Row fillWidth gap="12" horizontal="between" vertical="center" wrap>
-        <Row gap="12" vertical="center" wrap>
-          <Button prefixIcon="plus" loading={busy} onClick={() => inputRef.current?.click()}>
+    <div className="sa-stack">
+      <div className="sa-row-between">
+        <div className="sa-row-wrap">
+          <Button loading={busy} onClick={() => inputRef.current?.click()}>
+            {!busy && <Upload />}
             {busy ? t("media.uploading") : t("media.upload")}
           </Button>
           {limitMB !== null && (
-            <Text variant="body-default-xs" onBackground="neutral-weak">
+            <span className="sa-text-xs sa-muted">
               {`${t("media.limitHint")} ${limitMB} MB`}
-            </Text>
+            </span>
           )}
-        </Row>
+        </div>
 
-        <Row gap="8" vertical="center" wrap>
-          {selectable && files.length > 0 && (
+        <div className="sa-row-wrap">
+          {selectable && filteredFiles.length > 0 && (
             <>
               <Checkbox
                 id="media-select-all"
-                isChecked={allSelected}
-                isIndeterminate={someSelected}
-                onToggle={toggleAll}
-                label={
-                  <Text variant="body-default-xs" onBackground="neutral-weak">
-                    {t("media.selectAll")}
-                  </Text>
-                }
+                checked={allSelected}
+                indeterminate={someSelected}
+                onCheckedChange={toggleAll}
+                label={t("media.selectAll")}
               />
               <Button
-                size="s"
-                variant="tertiary"
-                weight="default"
-                prefixIcon="trash"
+                size="sm"
+                variant="outline"
                 disabled={selected.length === 0}
-                onClick={handleDeleteSelected}
+                style={selected.length > 0 ? { color: "var(--sa-destructive)" } : undefined}
+                onClick={() => selected.length > 0 && setPendingDelete(selected)}
               >
+                <Trash2 />
                 {selected.length > 0
                   ? `${t("media.deleteSelected")} (${selected.length})`
                   : t("media.deleteSelected")}
               </Button>
             </>
           )}
-          <Text variant="body-default-xs" onBackground="neutral-weak">
-            {files.length} file
-          </Text>
-        </Row>
-      </Row>
+          <span className="sa-text-xs sa-muted">
+            {`${filteredFiles.length} ${t("media.fileUnit")}`}
+          </span>
+        </div>
+      </div>
+
+      {files.length > 0 && (
+        <div className="sa-row-between">
+          <div className="sa-tabs-list" style={{ overflowX: "auto", maxWidth: "100%" }}>
+            {filterButtons
+              .filter(
+                (item) => item.value === "all" || item.value === filter || counts[item.value] > 0,
+              )
+              .map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  className={classNames(
+                    "sa-tabs-trigger",
+                    filter === item.value && "sa-tabs-trigger--active",
+                  )}
+                  onClick={() => setFilter(item.value)}
+                >
+                  {`${item.label} (${counts[item.value]})`}
+                </button>
+              ))}
+          </div>
+
+          <div style={{ width: "100%", maxWidth: 240 }}>
+            <Input
+              id="media-search"
+              compact
+              placeholder={t("media.searchPlaceholder")}
+              value={query}
+              prefixIcon={<Search />}
+              suffixAction={
+                query.length > 0 ? (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t("table.clear")}
+                    onClick={() => setQuery("")}
+                  >
+                    <X />
+                  </Button>
+                ) : undefined
+              }
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
+        </div>
+      )}
 
       <input
         ref={inputRef}
@@ -267,95 +337,123 @@ export function MediaGrid({ onSelect }: MediaGridProps) {
       />
 
       {message && (
-        <Text variant="body-default-s" onBackground="danger-strong">
-          {message}
-        </Text>
+        <Alert variant="destructive" icon={<AlertCircle />}>
+          <span>{message}</span>
+        </Alert>
       )}
 
       {loading ? (
-        <Column fillWidth center style={{ minHeight: "24rem" }}>
-          <Text variant="body-default-m" onBackground="neutral-weak">
-            {t("common.loading")}
-          </Text>
-        </Column>
-      ) : files.length === 0 ? (
-        <Column
-          fillWidth
-          center
-          paddingY="48"
-          gap="12"
-          border="neutral-alpha-weak"
-          borderStyle="dashed"
-          radius="m"
-          onClick={() => inputRef.current?.click()}
+        <div
+          className="sa-row sa-muted"
+          style={{ justifyContent: "center", minHeight: 240 }}
         >
-          <Text variant="body-default-m" onBackground="neutral-weak">
-            {t("media.empty")}
-          </Text>
-        </Column>
+          <Loader2 size={18} className="sa-spin" />
+          <span>{t("common.loading")}</span>
+        </div>
+      ) : files.length === 0 ? (
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => inputRef.current?.click()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") inputRef.current?.click();
+          }}
+          style={{
+            border: "1px dashed var(--sa-border)",
+            borderRadius: "var(--sa-radius-lg)",
+            padding: "48px 16px",
+            textAlign: "center",
+          }}
+        >
+          <span className="sa-muted">{t("media.empty")}</span>
+        </div>
+      ) : filteredFiles.length === 0 ? (
+        <div
+          className="sa-stack-sm"
+          style={{
+            border: "1px solid var(--sa-border)",
+            borderRadius: "var(--sa-radius-lg)",
+            padding: "40px 16px",
+            alignItems: "center",
+          }}
+        >
+          <span className="sa-muted">{t("media.noMatches")}</span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setFilter("all");
+              setQuery("");
+            }}
+          >
+            {t("table.clearSearch")}
+          </Button>
+        </div>
       ) : (
-        <Grid columns="4" fillWidth gap="16" s={{ columns: 2 }} xs={{ columns: 2 }}>
-          {files.map((file, index) => (
-            <Column
-              key={file.name}
-              fillWidth
-              gap="8"
-              background="surface"
-              border="neutral-alpha-weak"
-              radius="m"
-              padding="8"
-            >
-              {selectable ? (
-                <Row fillWidth gap="8" vertical="center" style={{ overflow: "hidden" }}>
+        <div className="sa-grid-media">
+          {filteredFiles.map((file, index) => (
+            <div key={file.name} className="sa-media-card">
+              <div className="sa-row" style={{ gap: 8, minWidth: 0 }}>
+                {selectable && (
                   <Checkbox
                     id={`media-select-${index}`}
-                    isChecked={selected.includes(file.name)}
-                    onToggle={() => toggleSelected(file.name)}
-                    label={<span style={{ display: "none" }}>{displayName(file.name)}</span>}
+                    checked={selected.includes(file.name)}
+                    onCheckedChange={() => toggleSelected(file.name)}
                   />
-                  <Column
-                    fillWidth
-                    style={{ minWidth: 0, cursor: "pointer" }}
-                    onClick={() => toggleSelected(file.name)}
-                  >
-                    <Text variant="body-default-xs" truncate>
-                      {displayName(file.name)}
-                    </Text>
-                  </Column>
-                </Row>
-              ) : (
-                <Text variant="body-default-xs" onBackground="neutral-weak" truncate>
+                )}
+                <span
+                  className="sa-text-xs sa-truncate"
+                  style={{ flex: 1, fontWeight: 500, cursor: selectable ? "pointer" : "default" }}
+                  onClick={selectable ? () => toggleSelected(file.name) : undefined}
+                >
                   {displayName(file.name)}
-                </Text>
-              )}
+                </span>
+              </div>
 
               <Preview file={file} onClick={onSelect ? () => onSelect(file.url) : undefined} />
 
-              <Text variant="body-default-xs" onBackground="neutral-weak">
-                {formatBytes(file.size)}
-              </Text>
+              <span className="sa-text-xs sa-muted">{formatBytes(file.size)}</span>
 
-              <Row fillWidth gap="4" horizontal="between" vertical="center">
-                <Button
-                  size="s"
-                  variant="tertiary"
-                  weight="default"
-                  onClick={() => handleCopy(file.url)}
-                >
-                  {copied === file.url ? t("media.copied") : t("media.copy")}
-                </Button>
-                <Button
-                  size="s"
-                  variant="tertiary"
-                  weight="default"
-                  onClick={() => handleDelete(file.name)}
-                >
-                  {t("common.delete")}
-                </Button>
-              </Row>
-            </Column>
+              {onSelect ? (
+                <div className="sa-row-between" style={{ gap: 6 }}>
+                  <Button
+                    size="sm"
+                    variant="default"
+                    style={{ flex: 1 }}
+                    onClick={() => onSelect(file.url)}
+                  >
+                    {t("media.select")}
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    style={{ color: "var(--sa-destructive)" }}
+                    aria-label={t("common.delete")}
+                    onClick={() => setPendingDelete([file.name])}
+                  >
+                    <Trash2 />
+                  </Button>
+                </div>
+              ) : (
+                <div className="sa-row-between" style={{ gap: 6 }}>
+                  <Button size="sm" variant="outline" onClick={() => handleCopy(file.url)}>
+                    {copied === file.url ? <Check /> : <Copy />}
+                    {copied === file.url ? t("media.copied") : t("media.copy")}
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    style={{ color: "var(--sa-destructive)" }}
+                    aria-label={t("common.delete")}
+                    onClick={() => setPendingDelete([file.name])}
+                  >
+                    <Trash2 />
+                  </Button>
+                </div>
+              )}
+            </div>
           ))}
-        </Grid>
+        </div>
       )}
 
       <ConfirmDialog
@@ -367,6 +465,6 @@ export function MediaGrid({ onSelect }: MediaGridProps) {
         onConfirm={confirmDelete}
         onCancel={() => setPendingDelete(null)}
       />
-    </Column>
+    </div>
   );
 }

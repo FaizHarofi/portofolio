@@ -2,16 +2,16 @@
 
 import { useI18n } from "@/admin/I18nProvider";
 import {
-  Background,
   Button,
-  Column,
-  Heading,
-  HoloFx,
-  Particle,
-  PasswordInput,
-  Row,
-  Text,
-} from "@once-ui-system/core";
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Field,
+  Input,
+} from "@/admin/ui";
+import { ArrowRight, Command as CommandIcon, Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -21,6 +21,7 @@ export default function AdminLoginPage() {
   const router = useRouter();
 
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -60,118 +61,64 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <Row fill padding="8" style={{ minHeight: "100svh" }}>
-      <Row fill radius="xl" overflow="hidden">
-        <Particle
-          opacity={100}
-          position="absolute"
-          top="0"
-          left="0"
-          fill
-          interactive
-          speed={4}
-          size="1"
-          density={200}
-          intensity={40}
-          pointerEvents="none"
-        />
-        <HoloFx
-          fill
-          top="0"
-          left="0"
-          position="absolute"
-          texture={{
-            opacity: 0,
-          }}
+    <div className="sa-auth-shell">
+      <div className="sa-auth-container">
+        <Link
+          href="/"
+          className="sa-row"
+          style={{ justifyContent: "center", gap: 10, fontWeight: 700, fontSize: 18 }}
         >
-          <Background
-            position="absolute"
-            top="0"
-            left="0"
-            gradient={{
-              display: true,
-              x: 0,
-              y: 125,
-              colorStart: "accent-solid-strong",
-              colorEnd: "static-transparent",
-            }}
-          />
-          <Background
-            gradient={{
-              display: true,
-              x: 125,
-              y: 100,
-              width: 150,
-              height: 150,
-              colorStart: "brand-background-strong",
-              colorEnd: "static-transparent",
-            }}
-          />
-        </HoloFx>
+          <span className="sa-brand-mark">
+            <CommandIcon size={16} />
+          </span>
+          <span>Portofolio</span>
+        </Link>
 
-        <Column fill center padding="16">
-          <Column
-            as="form"
-            onSubmit={handleSubmit}
-            center
-            gap="16"
-            padding="40"
-            maxWidth={32}
-            radius="xl"
-            background="surface"
-          >
-            <Link href="/">
-              <Text variant="heading-strong-l" align="center">
-                Portofolio
-              </Text>
-            </Link>
-
-            <Heading marginTop="24" variant="display-strong-xs" align="center">
-              {t("login.title")}
-            </Heading>
-
-            <Text
-              onBackground="neutral-medium"
-              marginBottom="24"
-              variant="body-default-s"
-              align="center"
-            >
-              {t("login.subtitle")}
-            </Text>
-
-            {!checking && (
-              <Column fillWidth gap="12">
-                <PasswordInput
-                  id="password"
-                  label={t("login.password")}
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  errorMessage={error}
-                />
-                <Button
-                  type="submit"
-                  label={t("login.submit")}
-                  arrowIcon
-                  fillWidth
-                  size="l"
-                  loading={loading}
-                  disabled={loading}
-                />
-              </Column>
+        <Card>
+          <CardHeader>
+            <CardTitle style={{ fontSize: 18 }}>{t("login.title")}</CardTitle>
+            <CardDescription>{t("login.subtitle")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {checking ? (
+              <div
+                className="sa-row sa-muted sa-text-sm"
+                style={{ justifyContent: "center", padding: "24px 0" }}
+              >
+                <Loader2 size={16} className="sa-spin" />
+                <span>{t("login.checking")}</span>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="sa-stack">
+                <Field id="password" label={t("login.password")} error={error}>
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    suffixAction={
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        onClick={() => setShowPassword((prev) => !prev)}
+                      >
+                        {showPassword ? <EyeOff /> : <Eye />}
+                      </Button>
+                    }
+                  />
+                </Field>
+                <Button type="submit" size="lg" loading={loading} style={{ width: "100%" }}>
+                  {t("login.submit")}
+                  {!loading && <ArrowRight />}
+                </Button>
+              </form>
             )}
-
-            {checking && (
-              <Row fillWidth horizontal="center" paddingY="16">
-                <Text variant="body-default-s" onBackground="neutral-weak">
-                  {t("login.checking")}
-                </Text>
-              </Row>
-            )}
-          </Column>
-        </Column>
-      </Row>
-    </Row>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   );
 }

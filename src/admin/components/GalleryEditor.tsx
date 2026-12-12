@@ -2,22 +2,35 @@
 
 import { useI18n } from "@/admin/I18nProvider";
 import { AdminApiError, saveSettings } from "@/admin/api";
-import type { Gallery } from "@/types";
 import {
+  Alert,
+  Badge,
   Button,
-  Column,
-  Heading,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  Field,
   Input,
-  Media,
-  Row,
-  Text,
+  Switch,
   Textarea,
-  ToggleButton,
-} from "@once-ui-system/core";
+} from "@/admin/ui";
+import { mediaKind } from "@/lib/media";
+import type { Gallery } from "@/types";
+import classNames from "classnames";
+import {
+  AlertCircle,
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Image as ImageIcon,
+  Plus,
+  Save,
+  Trash2,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MediaPicker } from "./MediaPicker";
-import { PanelSection } from "./PanelSection";
 
 interface GalleryEditorProps {
   initial: Gallery;
@@ -79,184 +92,255 @@ export function GalleryEditor({ initial }: GalleryEditorProps) {
   };
 
   return (
-    <Column fillWidth gap="24" maxWidth="xl">
-      <Row fillWidth horizontal="between" vertical="center" wrap gap="12">
-        <Heading variant="display-strong-s">{t("gallery.title")}</Heading>
-        <Row gap="8" wrap vertical="center">
+    <div className="sa-stack">
+      <div className="sa-page-header">
+        <div>
+          <h1 className="sa-page-title">{t("gallery.title")}</h1>
+          <p className="sa-page-subtitle">
+            {gallery.images.length} {t("dashboard.itemsUnit")}
+          </p>
+        </div>
+        <div className="sa-row">
           {saved && (
-            <Text variant="body-default-s" onBackground="success-strong">
+            <Badge variant="success">
+              <Check size={12} />
               {t("common.saved")}
-            </Text>
+            </Badge>
           )}
-          <Button type="button" loading={saving} onClick={handleSave}>
+          <Button loading={saving} onClick={handleSave}>
+            {!saving && <Save />}
             {t("common.save")}
           </Button>
-        </Row>
-      </Row>
+        </div>
+      </div>
 
       {error && (
-        <Text variant="body-default-s" onBackground="danger-strong">
-          {error}
-        </Text>
+        <Alert variant="destructive" icon={<AlertCircle />}>
+          <span>{error}</span>
+        </Alert>
       )}
 
-      <PanelSection title={t("settings.title")}>
-        <Textarea
-          id="gallery-description"
-          label={t("gallery.pageDescription")}
-          lines={2}
-          value={gallery.description}
-          onChange={(event) => update((c) => ({ ...c, description: event.target.value }))}
-        />
-      </PanelSection>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("gallery.meta")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Field id="gallery-description" label={t("gallery.pageDescription")}>
+            <Textarea
+              id="gallery-description"
+              rows={2}
+              value={gallery.description}
+              onChange={(event) => update((c) => ({ ...c, description: event.target.value }))}
+            />
+          </Field>
+        </CardContent>
+      </Card>
 
-      <PanelSection title={t("gallery.meta")}>
-        <Row horizontal="between" vertical="center" fillWidth>
-          <Text variant="label-default-s">{t("common.images")}</Text>
-          <Button
-            size="s"
-            variant="tertiary"
-            type="button"
-            prefixIcon="image"
-            onClick={() => setPickerOpen(true)}
-          >
+      <Card>
+        <CardHeader row>
+          <CardTitle>{t("gallery.items")}</CardTitle>
+          <Button size="sm" variant="outline" onClick={() => setPickerOpen(true)}>
+            <Plus />
             {t("gallery.new")}
           </Button>
-        </Row>
-
-        {gallery.images.length === 0 ? (
-          <Text variant="body-default-xs" onBackground="neutral-weak">
-            {t("gallery.empty")}
-          </Text>
-        ) : (
-          <Column fillWidth gap="16">
-            {gallery.images.map((image, index) => (
-              <Column
-                key={`${image.src}-${index}`}
-                fillWidth
-                gap="8"
-                padding="12"
-                border="neutral-alpha-weak"
-                radius="m"
-              >
-                <Row
-                  fillWidth
-                  gap="12"
-                  vertical="start"
-                  s={{ direction: "column", vertical: "start" }}
+        </CardHeader>
+        <CardContent>
+          {gallery.images.length === 0 ? (
+            <div
+              className="sa-stack-sm"
+              style={{
+                border: "1px dashed var(--sa-border)",
+                borderRadius: "var(--sa-radius-md)",
+                padding: "36px 16px",
+                alignItems: "center",
+              }}
+            >
+              <ImageIcon size={22} className="sa-muted" />
+              <span className="sa-text-sm sa-muted">{t("gallery.empty")}</span>
+            </div>
+          ) : (
+            <div className="sa-stack">
+              {gallery.images.map((image, index) => (
+                <div
+                  key={`${image.src}-${index}`}
+                  style={{
+                    border: "1px solid var(--sa-border)",
+                    borderRadius: "var(--sa-radius-md)",
+                    padding: 14,
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: 16,
+                    alignItems: "flex-start",
+                  }}
                 >
-                  <Column style={{ width: "144px", flexShrink: 0 }}>
+                  <div
+                    style={{
+                      width: 156,
+                      aspectRatio: "4 / 3",
+                      borderRadius: "var(--sa-radius-sm)",
+                      overflow: "hidden",
+                      border: "1px solid var(--sa-border)",
+                      background: "#000",
+                      flexShrink: 0,
+                    }}
+                  >
                     {(image.type ?? "image") === "video" ? (
-                      <video src={image.src} controls preload="metadata" style={{ width: "100%" }} />
+                      <video
+                        src={image.src}
+                        controls
+                        playsInline
+                        preload="metadata"
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
                     ) : (
-                      <Media
+                      <img
                         src={image.src}
                         alt={image.alt || t("common.image")}
-                        aspectRatio="4 / 3"
-                        radius="s"
-                        border="neutral-alpha-weak"
-                        unoptimized
-                        sizes="144px"
+                        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                       />
                     )}
-                  </Column>
-                  <Column fillWidth gap="8" minWidth="0">
-                    <Column fillWidth gap="4">
+                  </div>
+
+                  <div className="sa-stack-sm" style={{ flex: 1, minWidth: 220 }}>
+                    <Field id={`gallery-alt-${index}`} label={t("gallery.alt")}>
                       <Input
                         id={`gallery-alt-${index}`}
-                        label={t("gallery.alt")}
+                        compact
                         value={image.alt}
                         onChange={(event) => patchImage(index, { alt: event.target.value })}
                       />
-                    </Column>
-                    <Column fillWidth gap="4">
-                      <Text variant="label-default-s">{t("gallery.type")}</Text>
-                      <Row gap="8" wrap>
-                        <ToggleButton
-                          size="s"
-                          label={t("gallery.image")}
-                          selected={(image.type ?? "image") === "image"}
-                          onClick={() => patchImage(index, { type: "image" })}
+                    </Field>
+
+                    <div className="sa-row-wrap" style={{ gap: 16 }}>
+                      <div className="sa-stack-xs">
+                        <span className="sa-text-xs sa-muted">{t("gallery.type")}</span>
+                        <div className="sa-tabs-list">
+                          <button
+                            type="button"
+                            className={classNames(
+                              "sa-tabs-trigger",
+                              (image.type ?? "image") === "image" && "sa-tabs-trigger--active",
+                            )}
+                            onClick={() => patchImage(index, { type: "image" })}
+                          >
+                            {t("gallery.image")}
+                          </button>
+                          <button
+                            type="button"
+                            className={classNames(
+                              "sa-tabs-trigger",
+                              image.type === "video" && "sa-tabs-trigger--active",
+                            )}
+                            onClick={() => patchImage(index, { type: "video" })}
+                          >
+                            {t("gallery.video")}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="sa-stack-xs">
+                        <span className="sa-text-xs sa-muted">{t("gallery.orientation")}</span>
+                        <div className="sa-tabs-list">
+                          <button
+                            type="button"
+                            className={classNames(
+                              "sa-tabs-trigger",
+                              image.orientation !== "vertical" && "sa-tabs-trigger--active",
+                            )}
+                            onClick={() => patchImage(index, { orientation: "horizontal" })}
+                          >
+                            {t("gallery.horizontal")}
+                          </button>
+                          <button
+                            type="button"
+                            className={classNames(
+                              "sa-tabs-trigger",
+                              image.orientation === "vertical" && "sa-tabs-trigger--active",
+                            )}
+                            onClick={() => patchImage(index, { orientation: "vertical" })}
+                          >
+                            {t("gallery.vertical")}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="sa-row-between" style={{ paddingTop: 4 }}>
+                      <div className="sa-row">
+                        <Switch
+                          checked={!image.hidden}
+                          label={image.hidden ? t("common.disabled") : t("common.enabled")}
+                          onCheckedChange={(checked) => patchImage(index, { hidden: !checked })}
                         />
-                        <ToggleButton
-                          size="s"
-                          label={t("gallery.video")}
-                          selected={image.type === "video"}
-                          onClick={() => patchImage(index, { type: "video" })}
-                        />
-                      </Row>
-                      <Text variant="label-default-s" paddingTop="8">{t("gallery.orientation")}</Text>
-                      <Row gap="8" wrap>
-                        <ToggleButton
-                          size="s"
-                          label={t("gallery.horizontal")}
-                          selected={image.orientation !== "vertical"}
-                          onClick={() => patchImage(index, { orientation: "horizontal" })}
-                        />
-                        <ToggleButton
-                          size="s"
-                          label={t("gallery.vertical")}
-                          selected={image.orientation === "vertical"}
-                          onClick={() => patchImage(index, { orientation: "vertical" })}
-                        />
-                      </Row>
-                    </Column>
-                    <Row gap="8" wrap>
-                      <ToggleButton
-                        size="s"
-                        prefixIcon={image.hidden ? "eyeOff" : "eye"}
-                        label={image.hidden ? t("common.disabled") : t("common.enabled")}
-                        selected={!image.hidden}
-                        onClick={() => patchImage(index, { hidden: !image.hidden })}
-                      />
-                      <Button
-                        size="s"
-                        variant="secondary"
-                        type="button"
-                        onClick={() => moveImage(index, -1)}
-                      >
-                        {t("common.moveUp")}
-                      </Button>
-                      <Button
-                        size="s"
-                        variant="secondary"
-                        type="button"
-                        onClick={() => moveImage(index, 1)}
-                      >
-                        {t("common.moveDown")}
-                      </Button>
-                      <Button
-                        size="s"
-                        variant="tertiary"
-                        type="button"
-                        onClick={() =>
-                          update((c) => ({
-                            ...c,
-                            images: c.images.filter((_, i) => i !== index),
-                          }))
-                        }
-                      >
-                        {t("common.delete")}
-                      </Button>
-                    </Row>
-                  </Column>
-                </Row>
-              </Column>
-            ))}
-          </Column>
-        )}
-      </PanelSection>
+                        <span className="sa-text-xs sa-muted">
+                          {image.hidden ? t("common.disabled") : t("common.enabled")}
+                        </span>
+                      </div>
+
+                      <div className="sa-row" style={{ gap: 6 }}>
+                        <Button
+                          size="icon-sm"
+                          variant="outline"
+                          disabled={index === 0}
+                          aria-label={t("common.moveUp")}
+                          title={t("common.moveUp")}
+                          onClick={() => moveImage(index, -1)}
+                        >
+                          <ArrowUp />
+                        </Button>
+                        <Button
+                          size="icon-sm"
+                          variant="outline"
+                          disabled={index === gallery.images.length - 1}
+                          aria-label={t("common.moveDown")}
+                          title={t("common.moveDown")}
+                          onClick={() => moveImage(index, 1)}
+                        >
+                          <ArrowDown />
+                        </Button>
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          style={{ color: "var(--sa-destructive)" }}
+                          aria-label={t("common.delete")}
+                          title={t("common.delete")}
+                          onClick={() =>
+                            update((c) => ({
+                              ...c,
+                              images: c.images.filter((_, i) => i !== index),
+                            }))
+                          }
+                        >
+                          <Trash2 />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <MediaPicker
         isOpen={pickerOpen}
+        title={t("media.chooseMedia")}
         onClose={() => setPickerOpen(false)}
-        onSelect={(url) =>
+        onSelect={(url) => {
+          const detectedType =
+            mediaKind({ name: url.split("?")[0] ?? url, mimeType: null }) === "video"
+              ? "video"
+              : "image";
           update((c) => ({
             ...c,
-            images: [...c.images, { src: url, alt: "", orientation: "horizontal" }],
-          }))
-        }
+            images: [
+              ...c.images,
+              { src: url, type: detectedType, alt: "", orientation: "horizontal" },
+            ],
+          }));
+        }}
       />
-    </Column>
+    </div>
   );
 }
