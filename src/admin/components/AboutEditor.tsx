@@ -30,6 +30,7 @@ import type { SocialFormRow } from "./SocialRows";
 type Experience = About["work"]["experiences"][number];
 type Institution = About["studies"]["institutions"][number];
 type AchievementItem = NonNullable<About["achievements"]>["items"][number];
+type AchievementSubItem = NonNullable<AchievementItem["items"]>[number];
 type Skill = About["technical"]["skills"][number];
 
 interface AboutEditorProps {
@@ -116,7 +117,10 @@ export function AboutEditor({ initial }: AboutEditorProps) {
   const [openAchievements, setOpenAchievements] = useState<boolean[]>(() =>
     (initial.achievements?.items ?? []).map(() => false),
   );
-  const [achievementPickerIndex, setAchievementPickerIndex] = useState<number | null>(null);
+  const [achievementPickerTarget, setAchievementPickerTarget] = useState<{
+    parentIndex: number;
+    subIndex: number | null;
+  } | null>(null);
 
   const achievementsSection = about.achievements ?? { display: false, items: [] };
 
@@ -183,6 +187,72 @@ export function AboutEditor({ initial }: AboutEditorProps) {
         achievements: {
           ...currentSection,
           items: currentSection.items.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+        },
+      };
+    });
+
+  const addAchievementSubItem = (parentIndex: number) =>
+    update((c) => {
+      const currentSection = c.achievements ?? { display: false, items: [] };
+      return {
+        ...c,
+        achievements: {
+          ...currentSection,
+          items: currentSection.items.map((item, i) =>
+            i === parentIndex
+              ? {
+                  ...item,
+                  items: [
+                    ...(item.items ?? []),
+                    { title: "", date: "", description: "", link: "", image: "" },
+                  ],
+                }
+              : item,
+          ),
+        },
+      };
+    });
+
+  const patchAchievementSubItem = (
+    parentIndex: number,
+    subIndex: number,
+    patch: Partial<AchievementSubItem>,
+  ) =>
+    update((c) => {
+      const currentSection = c.achievements ?? { display: false, items: [] };
+      return {
+        ...c,
+        achievements: {
+          ...currentSection,
+          items: currentSection.items.map((item, i) =>
+            i === parentIndex
+              ? {
+                  ...item,
+                  items: (item.items ?? []).map((sub, si) =>
+                    si === subIndex ? { ...sub, ...patch } : sub,
+                  ),
+                }
+              : item,
+          ),
+        },
+      };
+    });
+
+  const removeAchievementSubItem = (parentIndex: number, subIndex: number) =>
+    update((c) => {
+      const currentSection = c.achievements ?? { display: false, items: [] };
+      return {
+        ...c,
+        achievements: {
+          ...currentSection,
+          items: currentSection.items.map((item, i) =>
+            i === parentIndex
+              ? {
+                  ...item,
+                  items: (item.items ?? []).filter((_, si) => si !== subIndex),
+                }
+              : item,
+          ),
         },
       };
     });
@@ -780,7 +850,12 @@ export function AboutEditor({ initial }: AboutEditorProps) {
           ) : (
             <div className="sa-stack-sm">
               {achievementsSection.items.map((item, index) => {
-                const meta = [item.issuer, monthLabel(item.date, language)]
+                const subItems = item.items ?? [];
+                const meta = [
+                  item.issuer,
+                  monthLabel(item.date, language),
+                  subItems.length > 0 ? `${subItems.length} batch` : "",
+                ]
                   .filter(Boolean)
                   .join(" · ");
                 return (
@@ -903,7 +978,9 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={() => setAchievementPickerIndex(index)}
+                              onClick={() =>
+                                setAchievementPickerTarget({ parentIndex: index, subIndex: null })
+                              }
                             >
                               <ImageIcon />
                               {t("common.chooseImage")}
@@ -921,6 +998,174 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                             )}
                           </div>
                         </Field>
+
+                        <div
+                          className="sa-stack-sm"
+                          style={{
+                            borderTop: "1px solid var(--sa-border)",
+                            paddingTop: 12,
+                            marginTop: 4,
+                          }}
+                        >
+                          <div className="sa-row-between">
+                            <span className="sa-label">{t("about.achievementSubItems")}</span>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => addAchievementSubItem(index)}
+                            >
+                              <Plus />
+                              {t("about.addAchievementSubItem")}
+                            </Button>
+                          </div>
+
+                          {subItems.length === 0 ? (
+                            <p className="sa-text-xs sa-muted" style={{ margin: 0 }}>
+                              {t("about.emptyAchievementSubItem")}
+                            </p>
+                          ) : (
+                            <div className="sa-stack-sm">
+                              {subItems.map((sub, subIndex) => (
+                                <div
+                                  key={subIndex}
+                                  className="sa-stack-sm"
+                                  style={{
+                                    padding: 12,
+                                    borderRadius: "var(--sa-radius-md)",
+                                    border: "1px solid var(--sa-border)",
+                                    background: "var(--sa-card)",
+                                  }}
+                                >
+                                  <div className="sa-row-between">
+                                    <span className="sa-text-xs sa-muted" style={{ fontWeight: 600 }}>
+                                      #{subIndex + 1}
+                                    </span>
+                                    <Button
+                                      size="icon-sm"
+                                      variant="ghost"
+                                      style={{ color: "var(--sa-destructive)" }}
+                                      aria-label={t("common.delete")}
+                                      onClick={() => removeAchievementSubItem(index, subIndex)}
+                                    >
+                                      <Trash2 />
+                                    </Button>
+                                  </div>
+
+                                  <div className="sa-grid-2">
+                                    <Field
+                                      id={`ach-sub-title-${index}-${subIndex}`}
+                                      label={t("about.achievementSubTitle")}
+                                    >
+                                      <Input
+                                        id={`ach-sub-title-${index}-${subIndex}`}
+                                        compact
+                                        value={sub.title}
+                                        onChange={(event) =>
+                                          patchAchievementSubItem(index, subIndex, {
+                                            title: event.target.value,
+                                          })
+                                        }
+                                      />
+                                    </Field>
+                                    <Field
+                                      id={`ach-sub-date-${index}-${subIndex}`}
+                                      label={t("about.achievementDate")}
+                                    >
+                                      <Input
+                                        id={`ach-sub-date-${index}-${subIndex}`}
+                                        compact
+                                        type="date"
+                                        value={sub.date ?? ""}
+                                        onChange={(event) =>
+                                          patchAchievementSubItem(index, subIndex, {
+                                            date: event.target.value,
+                                          })
+                                        }
+                                      />
+                                    </Field>
+                                  </div>
+
+                                  <Field
+                                    id={`ach-sub-link-${index}-${subIndex}`}
+                                    label={t("about.achievementLink")}
+                                  >
+                                    <Input
+                                      id={`ach-sub-link-${index}-${subIndex}`}
+                                      compact
+                                      placeholder="https://..."
+                                      value={sub.link ?? ""}
+                                      onChange={(event) =>
+                                        patchAchievementSubItem(index, subIndex, {
+                                          link: event.target.value,
+                                        })
+                                      }
+                                    />
+                                  </Field>
+
+                                  <Field
+                                    id={`ach-sub-desc-${index}-${subIndex}`}
+                                    label={t("about.description")}
+                                  >
+                                    <Textarea
+                                      id={`ach-sub-desc-${index}-${subIndex}`}
+                                      rows={2}
+                                      value={sub.description ?? ""}
+                                      onChange={(event) =>
+                                        patchAchievementSubItem(index, subIndex, {
+                                          description: event.target.value,
+                                        })
+                                      }
+                                    />
+                                  </Field>
+
+                                  <Field label={t("about.achievementImage")}>
+                                    <div className="sa-row-wrap" style={{ gap: 10 }}>
+                                      {sub.image && (
+                                        <img
+                                          src={sub.image}
+                                          alt={sub.title || t("about.achievementImage")}
+                                          style={{
+                                            width: 96,
+                                            aspectRatio: "16 / 9",
+                                            objectFit: "cover",
+                                            borderRadius: "var(--sa-radius-sm)",
+                                            border: "1px solid var(--sa-border)",
+                                          }}
+                                        />
+                                      )}
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                          setAchievementPickerTarget({
+                                            parentIndex: index,
+                                            subIndex,
+                                          })
+                                        }
+                                      >
+                                        <ImageIcon />
+                                        {t("common.chooseImage")}
+                                      </Button>
+                                      {sub.image && (
+                                        <Button
+                                          size="sm"
+                                          variant="ghost"
+                                          style={{ color: "var(--sa-destructive)" }}
+                                          onClick={() =>
+                                            patchAchievementSubItem(index, subIndex, { image: "" })
+                                          }
+                                        >
+                                          <Trash2 />
+                                          {t("common.delete")}
+                                        </Button>
+                                      )}
+                                    </div>
+                                  </Field>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -1060,11 +1305,18 @@ export function AboutEditor({ initial }: AboutEditorProps) {
         </CardContent>
       </Card>
       <MediaPicker
-        isOpen={achievementPickerIndex !== null}
-        onClose={() => setAchievementPickerIndex(null)}
+        isOpen={achievementPickerTarget !== null}
+        onClose={() => setAchievementPickerTarget(null)}
         onSelect={(url) => {
-          if (achievementPickerIndex !== null) {
-            patchAchievement(achievementPickerIndex, { image: url });
+          if (!achievementPickerTarget) return;
+          if (achievementPickerTarget.subIndex !== null) {
+            patchAchievementSubItem(
+              achievementPickerTarget.parentIndex,
+              achievementPickerTarget.subIndex,
+              { image: url },
+            );
+          } else {
+            patchAchievement(achievementPickerTarget.parentIndex, { image: url });
           }
         }}
       />

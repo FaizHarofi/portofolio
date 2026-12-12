@@ -35,6 +35,20 @@ export interface SiteCopy {
   relatedProjects: string;
   viewAllProjects: string;
   viewAllAchievements: string;
+  viewProjects: string;
+  copyEmail: string;
+  emailCopied: string;
+  sendEmail: string;
+  contactTitle: string;
+  contactDescription: string;
+  minRead: string;
+  copyLink: string;
+  linkCopied: string;
+  filterAll: string;
+  noMatchingItems: string;
+  backHome: string;
+  notFoundTitle: string;
+  notFoundDescription: string;
   scheduleCall: string;
   readCaseStudy: string;
   viewProject: string;
@@ -98,6 +112,21 @@ export const copy: Record<SiteLanguage, SiteCopy> = {
     relatedProjects: "Proyek lainnya",
     viewAllProjects: "Lihat semua proyek",
     viewAllAchievements: "Lihat semua",
+    viewProjects: "Lihat proyek",
+    copyEmail: "Salin email",
+    emailCopied: "Email tersalin",
+    sendEmail: "Kirim email",
+    contactTitle: "Tertarik berkolaborasi?",
+    contactDescription:
+      "Punya ide proyek, tawaran kerja sama, atau sekadar ingin menyapa? Jangan ragu untuk menghubungi saya.",
+    minRead: "menit baca",
+    copyLink: "Salin tautan",
+    linkCopied: "Tautan tersalin",
+    filterAll: "Semua",
+    noMatchingItems: "Tidak ada item yang cocok dengan filter ini.",
+    backHome: "Kembali ke beranda",
+    notFoundTitle: "Halaman tidak ditemukan",
+    notFoundDescription: "Halaman yang kamu cari tidak tersedia atau sudah dipindahkan.",
     scheduleCall: "Jadwalkan percakapan",
     readCaseStudy: "Baca studi kasus",
     viewProject: "Lihat proyek",
@@ -159,6 +188,21 @@ export const copy: Record<SiteLanguage, SiteCopy> = {
     relatedProjects: "Related projects",
     viewAllProjects: "View all projects",
     viewAllAchievements: "View all",
+    viewProjects: "View projects",
+    copyEmail: "Copy email",
+    emailCopied: "Email copied",
+    sendEmail: "Send email",
+    contactTitle: "Let's work together",
+    contactDescription:
+      "Have a project in mind, an opportunity, or just want to say hi? Feel free to reach out.",
+    minRead: "min read",
+    copyLink: "Copy link",
+    linkCopied: "Link copied",
+    filterAll: "All",
+    noMatchingItems: "No items match this filter.",
+    backHome: "Back to home",
+    notFoundTitle: "Page Not Found",
+    notFoundDescription: "The page you are looking for does not exist or has been moved.",
     scheduleCall: "Schedule a call",
     readCaseStudy: "Read case study",
     viewProject: "View project",

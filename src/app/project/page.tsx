@@ -1,5 +1,5 @@
 import { EmptyState } from "@/components";
-import { Projects } from "@/components/work/Projects";
+import { ProjectsFilterable } from "@/components/work/ProjectsFilterable";
 import { getAbout, getPageTitle, getPerson, getWork } from "@/lib/data/content";
 import { getPublishedPosts } from "@/lib/data/posts";
 import { getSiteLanguage } from "@/lib/data/settings";
@@ -24,10 +24,10 @@ export default async function Work() {
   const c = copy[await getSiteLanguage()];
   const [about, person, work] = await Promise.all([getAbout(), getPerson(), getWork()]);
   const title = await getPageTitle(c.workTitle);
-  const total = (await getPublishedPosts("project")).length;
+  const projects = await getPublishedPosts("project");
 
   return (
-    <Column maxWidth="m" paddingTop="24">
+    <Column maxWidth="m" fillWidth paddingTop="24">
       <Schema
         as="webPage"
         baseURL={baseURL}
@@ -41,13 +41,21 @@ export default async function Work() {
           image: `${baseURL}${person.avatar}`,
         }}
       />
-      <Heading marginBottom="l" variant="heading-strong-xl" align="center">
-        {title}
-      </Heading>
-      {total > 0 ? (
-        <Projects columns="2" compact />
+      {projects.length > 0 ? (
+        <>
+          <Heading marginBottom="l" variant="heading-strong-xl" align="center">
+            {c.workTitle}
+          </Heading>
+          <ProjectsFilterable projects={projects} />
+        </>
       ) : (
-        <EmptyState title={c.emptyProjects} description={c.emptyProjectsHint} />
+        <EmptyState
+          fillWidth
+          vertical="center"
+          style={{ minHeight: "70vh" }}
+          title={c.emptyProjects}
+          description={c.emptyProjectsHint}
+        />
       )}
     </Column>
   );

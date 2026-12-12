@@ -223,6 +223,10 @@ const id = {
   "about.achievementDate": "Tanggal",
   "about.achievementLink": "Link kredensial (opsional)",
   "about.achievementImage": "Gambar sertifikat (opsional)",
+  "about.achievementSubItems": "Sub-sertifikat / batch",
+  "about.addAchievementSubItem": "Tambah sub / batch",
+  "about.emptyAchievementSubItem": "Belum ada sub-sertifikat atau batch.",
+  "about.achievementSubTitle": "Nama batch / sertifikat",
 
   "gallery.title": "Galeri",
   "gallery.new": "Tambah media",
@@ -550,6 +554,10 @@ const en: Record<TranslationKey, string> = {
   "about.achievementDate": "Date",
   "about.achievementLink": "Credential URL (optional)",
   "about.achievementImage": "Certificate image (optional)",
+  "about.achievementSubItems": "Sub-certificates / batches",
+  "about.addAchievementSubItem": "Add sub / batch",
+  "about.emptyAchievementSubItem": "No sub-certificates or batches yet.",
+  "about.achievementSubTitle": "Batch / certificate title",
 
   "gallery.title": "Gallery",
   "gallery.new": "Add media",

@@ -1,4 +1,6 @@
 import { ScrollToHash } from "@/components";
+import { CopyButton } from "@/components/CopyButton";
+import { ReadingProgress } from "@/components/ReadingProgress";
 import { TechIcon } from "@/components/TechIcon";
 import { CustomMDX } from "@/components/mdx";
 import { Projects } from "@/components/work/Projects";
@@ -98,6 +100,7 @@ export default async function Project({
 
   return (
     <Column as="section" maxWidth="m" horizontal="center" gap="l">
+      <ReadingProgress />
       <Schema
         as="blogPosting"
         baseURL={baseURL}
@@ -137,8 +140,8 @@ export default async function Project({
               ))}
           </Row>
         )}
-        {post.link && (
-          <Row paddingTop="8">
+        <Row paddingTop="8" gap="8" wrap horizontal="center" vertical="center">
+          {post.link && (
             <Button
               href={post.link}
               variant="secondary"
@@ -148,8 +151,9 @@ export default async function Project({
             >
               {c.viewProject}
             </Button>
-          </Row>
-        )}
+          )}
+          <CopyButton mode="url" size="s" variant="tertiary" />
+        </Row>
       </Column>
       {post.team.length > 0 && (
         <Row marginBottom="32" horizontal="center">

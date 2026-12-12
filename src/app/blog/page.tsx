@@ -1,5 +1,5 @@
 import { EmptyState, Mailchimp } from "@/components";
-import { Posts } from "@/components/blog/Posts";
+import { PostsFilterable } from "@/components/blog/PostsFilterable";
 import { getBlog, getPageTitle, getPerson } from "@/lib/data/content";
 import { getPublishedPosts } from "@/lib/data/posts";
 import { getSiteLanguage } from "@/lib/data/settings";
@@ -24,10 +24,10 @@ export default async function Blog() {
   const c = copy[await getSiteLanguage()];
   const [blog, person] = await Promise.all([getBlog(), getPerson()]);
   const title = await getPageTitle(blog.label);
-  const total = (await getPublishedPosts("blog")).length;
+  const posts = await getPublishedPosts("blog");
 
   return (
-    <Column maxWidth="m" paddingTop="24">
+    <Column maxWidth="m" fillWidth paddingTop="24">
       <Schema
         as="blogPosting"
         baseURL={baseURL}
@@ -41,28 +41,25 @@ export default async function Blog() {
           image: `${baseURL}${person.avatar}`,
         }}
       />
-      <Heading marginBottom="l" variant="heading-strong-xl" marginLeft="24">
-        {c.blogTitle}
-      </Heading>
-      <Column fillWidth flex={1} gap="40">
-        {total > 0 ? (
-          <>
-            <Posts range={[1, 1]} thumbnail />
-            {total >= 2 && <Posts range={[2, 3]} columns="2" thumbnail direction="column" />}
+      {posts.length > 0 ? (
+        <>
+          <Heading marginBottom="l" variant="heading-strong-xl">
+            {c.blogTitle}
+          </Heading>
+          <Column fillWidth flex={1} gap="40">
+            <PostsFilterable posts={posts} />
             <Mailchimp marginBottom="l" />
-            {total >= 4 && (
-              <>
-                <Heading as="h2" variant="heading-strong-xl" marginLeft="l">
-                  {c.earlierPosts}
-                </Heading>
-                <Posts range={[4]} columns="2" />
-              </>
-            )}
-          </>
-        ) : (
-          <EmptyState title={c.emptyBlog} description={c.emptyBlogHint} />
-        )}
-      </Column>
+          </Column>
+        </>
+      ) : (
+        <EmptyState
+          fillWidth
+          vertical="center"
+          style={{ minHeight: "70vh" }}
+          title={c.emptyBlog}
+          description={c.emptyBlogHint}
+        />
+      )}
     </Column>
   );
 }

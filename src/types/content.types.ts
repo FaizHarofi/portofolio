@@ -239,7 +239,7 @@ export interface About extends BasePageConfig {
       title: string;
       /** Issuing organization or event */
       issuer?: string;
-      /** Date in YYYY-MM format or free text */
+      /** Date in YYYY-MM-DD or YYYY-MM format */
       date?: string;
       /** Optional short description */
       description?: string;
@@ -247,6 +247,14 @@ export interface About extends BasePageConfig {
       link?: string;
       /** Optional certificate image or badge URL */
       image?: string;
+      /** Optional nested sub-certificates / batches under this achievement */
+      items?: Array<{
+        title: string;
+        date?: string;
+        description?: string;
+        link?: string;
+        image?: string;
+      }>;
     }>;
   };
 }

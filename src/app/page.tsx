@@ -73,7 +73,24 @@ export default async function Home() {
   );
   const recentAchievements =
     about.achievements?.display && about.achievements.items.length > 0
-      ? [...about.achievements.items]
+      ? about.achievements.items
+          .flatMap((parent) =>
+            parent.items && parent.items.length > 0
+              ? parent.items.map((sub) => ({
+                  title: sub.title,
+                  issuer: [parent.title, parent.issuer].filter(Boolean).join(" · "),
+                  date: sub.date || parent.date,
+                  link: sub.link || parent.link,
+                }))
+              : [
+                  {
+                    title: parent.title,
+                    issuer: parent.issuer,
+                    date: parent.date,
+                    link: parent.link,
+                  },
+                ],
+          )
           .filter((item) => isWithinRecentWindow(item.date, windowDays))
           .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
           .slice(0, 3)

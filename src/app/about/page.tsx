@@ -400,6 +400,64 @@ export default async function About() {
                         </Row>
                       </Row>
                     )}
+                    {item.items && item.items.length > 0 && (
+                      <Column
+                        fillWidth
+                        gap="m"
+                        style={{
+                          borderLeft: "2px solid var(--neutral-alpha-medium)",
+                          paddingLeft: "1.25rem",
+                          marginTop: "0.75rem",
+                        }}
+                      >
+                        {item.items.map((sub, si) => (
+                          <Column key={`${sub.title}-${si}`} fillWidth gap="4">
+                            <Row fillWidth horizontal="between" vertical="end" gap="12" wrap>
+                              <Text variant="heading-strong-s">{sub.title}</Text>
+                              {sub.date && (
+                                <Text variant="body-default-xs" onBackground="neutral-weak">
+                                  {formatMonth(sub.date, language)}
+                                </Text>
+                              )}
+                            </Row>
+                            {sub.description && (
+                              <Text variant="body-default-s" onBackground="neutral-weak">
+                                {sub.description}
+                              </Text>
+                            )}
+                            {sub.link && (
+                              <Row paddingTop="2">
+                                <SmartLink
+                                  href={sub.link}
+                                  suffixIcon="arrowUpRightFromSquare"
+                                  style={{ margin: "0", width: "fit-content" }}
+                                >
+                                  <Text variant="body-default-xs">{c.viewCredential}</Text>
+                                </SmartLink>
+                              </Row>
+                            )}
+                            {sub.image && (
+                              <Row fillWidth paddingTop="8">
+                                <Row
+                                  border="neutral-medium"
+                                  radius="m"
+                                  style={{ width: "100%", maxWidth: "20rem", overflow: "hidden" }}
+                                >
+                                  <Media
+                                    enlarge
+                                    radius="m"
+                                    aspectRatio="16 / 9"
+                                    sizes="(max-width: 640px) 100vw, 320px"
+                                    alt={sub.title}
+                                    src={sub.image}
+                                  />
+                                </Row>
+                              </Row>
+                            )}
+                          </Column>
+                        ))}
+                      </Column>
+                    )}
                   </Column>
                 ))}
               </Column>

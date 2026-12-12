@@ -1,4 +1,6 @@
 import { ScrollToHash } from "@/components";
+import { CopyButton } from "@/components/CopyButton";
+import { ReadingProgress } from "@/components/ReadingProgress";
 import { CustomMDX } from "@/components/mdx";
 import { Posts } from "@/components/blog/Posts";
 import { getAbout, getBlog, getPageTitle, getPerson } from "@/lib/data/content";
@@ -6,6 +8,7 @@ import { getPublishedPostBySlug, getPublishedPostSlugs, getPublishedPosts } from
 import { getSiteLanguage } from "@/lib/data/settings";
 import { baseURL, copy } from "@/resources";
 import { formatDate } from "@/utils/formatDate";
+import { estimateReadingMinutes } from "@/utils/readingTime";
 import {
   Avatar,
   Column,
@@ -70,9 +73,11 @@ export default async function Blog({ params }: { params: Promise<{ slug: string 
   const [about, blog, person] = await Promise.all([getAbout(), getBlog(), getPerson()]);
   const allPosts = await getPublishedPosts("blog");
   const relatedCount = allPosts.length - 1;
+  const readingMinutes = estimateReadingMinutes(post.body);
 
   return (
     <Row fillWidth>
+      <ReadingProgress />
       <Row maxWidth={12} m={{ hide: true }} />
       <Row fillWidth horizontal="center">
         <Column as="section" maxWidth="m" horizontal="center" gap="l" paddingTop="24">
@@ -96,7 +101,12 @@ export default async function Blog({ params }: { params: Promise<{ slug: string 
               <Text variant="label-strong-m">{blog.label}</Text>
             </SmartLink>
             <Text variant="body-default-xs" onBackground="neutral-weak" marginBottom="12">
-              {post.publishedAt && formatDate(post.publishedAt, false, language)}
+              {[
+                post.publishedAt ? formatDate(post.publishedAt, false, language) : null,
+                `${readingMinutes} ${c.minRead}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </Text>
             <Heading variant="display-strong-m">{post.title}</Heading>
             {post.subtitle && (
@@ -110,13 +120,14 @@ export default async function Blog({ params }: { params: Promise<{ slug: string 
               </Text>
             )}
           </Column>
-          <Row marginBottom="32" horizontal="center">
-            <Row gap="16" vertical="center">
+          <Row marginBottom="32" horizontal="center" vertical="center" gap="16" wrap>
+            <Row gap="12" vertical="center">
               <Avatar size="s" src={person.avatar} />
               <Text variant="label-default-m" onBackground="brand-weak">
                 {person.name}
               </Text>
             </Row>
+            <CopyButton mode="url" size="s" variant="tertiary" />
           </Row>
           {post.coverImage && (
             <Media
