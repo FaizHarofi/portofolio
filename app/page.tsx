@@ -4,9 +4,7 @@ import { ScrollArea } from '@/components/scroll-area';
 import { GitHubContribution } from '@/features/home/components/github-contribution';
 import { HomeProjects } from '@/features/home/components/home-projects';
 import Info from '@/features/home/components/info';
-import { NowPlayingPill } from '@/features/home/components/now-playing-pill';
 import { extractGitHubUsername } from '@/features/home/data/graph';
-import { getSpotifyNowPlaying } from '@/lib/spotify';
 import {
   getAbout,
   getFullName,
@@ -55,7 +53,6 @@ export default async function HomePage() {
     allProjects,
     allPosts,
     language,
-    nowPlaying,
   ] = await Promise.all([
     getPerson(),
     getHome(),
@@ -64,7 +61,6 @@ export default async function HomePage() {
     getPublishedPosts('project'),
     getPublishedPosts('blog'),
     getSiteLanguage(),
-    getSpotifyNowPlaying(),
   ]);
 
   const fullName = getFullName(person);
@@ -134,8 +130,6 @@ export default async function HomePage() {
               <FlipSentences sentences={flipSentences} />
             </div>
           </header>
-
-          <NowPlayingPill initialData={nowPlaying} />
 
           <section className="mt-12">
             <div className="mb-3 flex items-baseline justify-between">

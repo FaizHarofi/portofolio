@@ -5,7 +5,7 @@ Personal developer portfolio and built-in Admin CMS built with **Next.js 16 (App
 ## Features
 
 ### Public Portfolio
-- **Home (`/`)**: Hero with editable rotating sentences (`FlipSentences`), live **Spotify Now Playing** pill widget (auto-hides when idle), About intro, **GitHub Contribution Graph** (auto-detected or configurable from Admin), and time-windowed *Recent Projects*, *Blog*, and *Achievements* (empty sections auto-hide).
+- **Home (`/`)**: Hero with editable rotating sentences (`FlipSentences`), About intro, **GitHub Contribution Graph** (auto-detected or configurable from Admin), and time-windowed *Recent Projects*, *Blog*, and *Achievements* (empty sections auto-hide).
 - **About (`/about`)**: Profile header with location & social links, collapsible Work Experience, Education, Achievements & Certifications (with nested batches/sub-items), and multi-color icon-only Technical Skills.
 - **Projects (`/project`, `/project/[slug]`)**: Uniform 2-column grid with icon-backed tech stack filter pills, live links, rich case study pages, reading progress bar, and one-click link copy.
 - **Blog (`/blog`, `/blog/[slug]`)**: Tag-filterable writing list with reading-time estimates, rich-text/MDX rendering, and scroll progress bar.
@@ -18,7 +18,7 @@ Personal developer portfolio and built-in Admin CMS built with **Next.js 16 (App
 - **Blog & Project Editor**: TipTap rich-text editor, cover & gallery media picker, and grouped searchable **Tech Stack Multi-Select** (250 curated tech icons across 8 categories).
 - **About Editor**: Manage intro, work experience, education, achievements (with nested batches & certificate images), icon-only technical skills, and About social links.
 - **Gallery, Media & Social Managers**: Upload/manage images & videos via Vercel Blob (or local storage in dev), and manage Floating Dock social links.
-- **Settings (`/admin/settings`)**: Profile & avatar, site language (`id`/`en`), Hero rotating sentences, Recent window (`7` / `30` / `90` / `180` / `365` days or all time), GitHub graph toggle/username, and **1-click Spotify OAuth Connect**.
+- **Settings (`/admin/settings`)**: Profile & avatar, site language (`id`/`en`), Hero rotating sentences, Recent window (`7` / `30` / `90` / `180` / `365` days or all time), and GitHub graph toggle/username.
 - **Dual-Mode Storage**: Uses **Supabase** + **Vercel Blob** in production, with automatic local JSON fallback (`.portofolio-posts.json`, `.portofolio-settings.json`) for zero-setup local development.
 
 ## Tech Stack
@@ -53,11 +53,6 @@ BLOB_READ_WRITE_TOKEN=
 
 # Public Site URL (for SEO metadata, sitemap.xml, and robots.txt)
 NEXT_PUBLIC_BASE_URL=http://localhost:3000
-
-# Spotify Now Playing (optional — OAuth 2.0 via /admin/settings)
-SPOTIFY_CLIENT_ID=
-SPOTIFY_CLIENT_SECRET=
-# SPOTIFY_REDIRECT_URI=http://127.0.0.1:3000/api/admin/spotify/callback
 ```
 
 ### 3. Run Development Server
@@ -67,15 +62,6 @@ pnpm dev
 ```
 
 Open `http://localhost:3000` for the public portfolio and `http://localhost:3000/admin` for the Admin CMS.
-
-### 4. Spotify Now Playing Setup (Optional)
-
-1. Create an app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) with **Web API** enabled.
-2. Add your callback URL to **Redirect URIs**:
-   - Local: `http://127.0.0.1:3000/api/admin/spotify/callback`
-   - Production: `https://your-domain.com/api/admin/spotify/callback`
-3. Put `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in `.env.local` (or Vercel Environment Variables).
-4. Open `/admin/settings` → **Home** tab → click **Connect Spotify**.
 
 ## Scripts
 
@@ -94,8 +80,8 @@ pnpm start      # Start production server
 ├── components/      # Shared UI, navigation (Floating Dock, Mobile Drawer, PageTransition), portfolio views
 ├── config/          # Site constants and default fallback config
 ├── design-system/   # Core UI primitives, Tailwind v4 globals.css, and theme provider
-├── features/        # Home modules (GitHub graph, HomeProjects, NowPlayingPill, Info HUD)
-├── lib/             # Auth, Supabase, Vercel Blob, Spotify OAuth, and data loaders
+├── features/        # Home modules (GitHub graph, HomeProjects, Info HUD)
+├── lib/             # Auth, Supabase, Vercel Blob, and data loaders
 ├── public/          # Static assets and fonts
 ├── resources/       # Default seed content, ID/EN copy dictionary, and icon registry
 ├── types/           # TypeScript definitions for content and database models
