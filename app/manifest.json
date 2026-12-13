@@ -1,0 +1,7 @@
+{
+  "name": "MyPortofolio",
+  "short_name": "MyPortofolio",
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
+  "display": "standalone"
+}
