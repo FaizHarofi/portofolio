@@ -109,8 +109,7 @@ Licensed under the [MIT License](./license.md).
 
 ## Credits & Acknowledgments
 
-This portfolio builds upon and adapts open-source work from:
+This portfolio is built upon the open-source template by:
 
 - **[bucharitesh.in](https://bucharitesh.in)** by **[Ritesh Bucha](https://github.com/bucharitesh/bucharitesh.in)** — original minimal portfolio template, visual layout, Floating Dock, theme transition, and motion design system.
-- **[Magic Portfolio](https://github.com/once-ui-system/magic-portfolio)** by **[Once UI](https://once-ui.com)** — original portfolio structure and content architecture adapted for the Admin CMS.
-- Built with [Next.js](https://nextjs.org), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com), [Motion](https://motion.dev), [Radix UI](https://www.radix-ui.com), [TipTap](https://tiptap.dev), [Lucide](https://lucide.dev), and [tech-stack-icons](https://github.com/dheereshagrwal/colored-icons).
+- Built with [Next.js](https://nextjs.org), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com), [Motion](https://motion.dev), [Radix UI](https://www.radix-ui.com), [TipTap](https://tiptap.dev), [Lucide](https://lucide.dev), and [tech-stack-icons](https://github.com/dheereshagrwal/colored-icons).
