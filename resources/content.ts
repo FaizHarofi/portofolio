@@ -5,7 +5,7 @@ const person: Person = {
   lastName: 'Harofi',
   name: 'Fairuz Dzikri Harofi',
   role: 'Design Engineer',
-  avatar: 'https://github.com/FaizHarofi.png',
+  avatar: '',
   email: 'example@gmail.com',
   location: 'Asia/Jakarta',
   languages: ['English', 'Bahasa'],
