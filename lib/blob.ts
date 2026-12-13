@@ -1,5 +1,5 @@
-import { del, list, put } from "@vercel/blob";
-import { type MediaFile, mimeTypeFromName } from "./media";
+import { del, list, put, rename } from "@vercel/blob";
+import { type MediaFile, canonicalMimeType, mimeTypeFromName } from "./media";
 
 /** Blob store prefix, so uploads never collide with other files in the store. */
 export const BLOB_UPLOAD_PREFIX = "uploads/";
@@ -50,6 +50,32 @@ export async function deleteBlobs(names: string[]): Promise<{ error: string | nu
   try {
     await del(names.map((name) => `${BLOB_UPLOAD_PREFIX}${name}`));
     return { error: null };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+export async function renameBlob(
+  oldName: string,
+  newName: string,
+  sourceUrl?: string,
+): Promise<{ url: string; name: string } | { error: string }> {
+  if (!isBlobEnabled()) return { error: "blob-not-configured" };
+
+  try {
+    const contentType = canonicalMimeType(newName) ?? undefined;
+    const from = sourceUrl || `${BLOB_UPLOAD_PREFIX}${oldName}`;
+    const result = await rename(from, `${BLOB_UPLOAD_PREFIX}${newName}`, {
+      access: "public",
+      contentType,
+      addRandomSuffix: false,
+      allowOverwrite: false,
+    });
+    const prefixLength = BLOB_UPLOAD_PREFIX.length;
+    const finalName = result.pathname.startsWith(BLOB_UPLOAD_PREFIX)
+      ? result.pathname.slice(prefixLength)
+      : newName;
+    return { url: result.url, name: finalName };
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
   }
