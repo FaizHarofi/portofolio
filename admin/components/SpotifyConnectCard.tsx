@@ -2,8 +2,21 @@
 
 import { useI18n } from "@/admin/I18nProvider";
 import { Alert, Badge, Button, Switch } from "@/admin/ui";
-import { AlertCircle, Check, Copy, Disc3, ExternalLink, Unlink } from "lucide-react";
+import { AlertCircle, Check, Copy, Disc3, ExternalLink, RefreshCw, Unlink } from "lucide-react";
 import { useEffect, useState } from "react";
+
+interface SpotifyDiagnosticPayload {
+  state:
+    | "not-configured"
+    | "not-connected"
+    | "disabled"
+    | "token-error"
+    | "api-error"
+    | "idle"
+    | "playing";
+  detail?: string;
+  track?: { title: string; artist: string };
+}
 
 interface SpotifyStatusPayload {
   configured: boolean;
@@ -12,6 +25,7 @@ interface SpotifyStatusPayload {
   connectedAt: string | null;
   enabled: boolean;
   redirectUri: string;
+  diagnostic?: SpotifyDiagnosticPayload;
 }
 
 export function SpotifyConnectCard() {
@@ -21,6 +35,11 @@ export function SpotifyConnectCard() {
   const [status, setStatus] = useState<SpotifyStatusPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [probeMessage, setProbeMessage] = useState<{
+    kind: "success" | "error" | "info";
+    text: string;
+  } | null>(null);
   const [copiedUri, setCopiedUri] = useState(false);
   const [callbackBanner, setCallbackBanner] = useState<{
     kind: "success" | "error";
@@ -111,9 +130,80 @@ export function SpotifyConnectCard() {
             : prev,
         );
         setCallbackBanner(null);
+        setProbeMessage(null);
       }
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleTestLive = async () => {
+    if (testing) return;
+    setTesting(true);
+    setProbeMessage(null);
+    try {
+      const res = await fetch("/api/admin/spotify?probe=1", { cache: "no-store" });
+      if (!res.ok) {
+        setProbeMessage({
+          kind: "error",
+          text: isId ? `Gagal mengecek status (HTTP ${res.status}).` : `Status check failed (HTTP ${res.status}).`,
+        });
+        return;
+      }
+      const data = (await res.json()) as SpotifyStatusPayload;
+      setStatus(data);
+      const diag = data.diagnostic;
+      if (!diag) return;
+
+      switch (diag.state) {
+        case "playing":
+          setProbeMessage({
+            kind: "success",
+            text: isId
+              ? `Terdeteksi sedang diputar: ${diag.track?.title ?? ""} — ${diag.track?.artist ?? ""}`
+              : `Currently playing detected: ${diag.track?.title ?? ""} — ${diag.track?.artist ?? ""}`,
+          });
+          break;
+        case "idle":
+          setProbeMessage({
+            kind: "info",
+            text: isId
+              ? `Terhubung, tapi Spotify tidak melaporkan musik aktif (${diag.detail ?? "204"}). Pastikan lagu sedang diputar (tidak pause) dan Private Session di Spotify mati.`
+              : `Connected, but Spotify reports no active playback (${diag.detail ?? "204"}). Make sure a track is actively playing and Private Session is off.`,
+          });
+          break;
+        case "disabled":
+          setProbeMessage({
+            kind: "info",
+            text: isId
+              ? "Widget sedang disembunyikan (toggle Tampil nonaktif)."
+              : "Widget is currently hidden (Visible toggle is off).",
+          });
+          break;
+        case "token-error":
+          setProbeMessage({
+            kind: "error",
+            text: isId
+              ? `Token Spotify ditolak (${diag.detail ?? "error"}). Klik "Hubungkan ulang Spotify".`
+              : `Spotify token rejected (${diag.detail ?? "error"}). Click "Reconnect Spotify".`,
+          });
+          break;
+        case "api-error":
+          setProbeMessage({
+            kind: "error",
+            text: isId
+              ? `Spotify API mengembalikan error (${diag.detail ?? "error"}). Jika 403, pastikan akun Spotify kamu terdaftar di User Management pada Spotify Developer Dashboard.`
+              : `Spotify API returned an error (${diag.detail ?? "error"}). If 403, verify your account is listed under User Management in Spotify Developer Dashboard.`,
+          });
+          break;
+        default:
+          setProbeMessage({
+            kind: "info",
+            text: isId ? "Spotify belum terhubung." : "Spotify is not connected yet.",
+          });
+      }
+    } finally {
+      setTesting(false);
     }
   };
 
@@ -189,6 +279,15 @@ export function SpotifyConnectCard() {
         </Alert>
       )}
 
+      {probeMessage && (
+        <Alert
+          variant={probeMessage.kind === "error" ? "destructive" : "default"}
+          icon={probeMessage.kind === "error" ? <AlertCircle /> : <Check />}
+        >
+          <span>{probeMessage.text}</span>
+        </Alert>
+      )}
+
       {status && (
         <div className="sa-stack-sm" style={{ paddingTop: 4 }}>
           <div
@@ -248,16 +347,27 @@ export function SpotifyConnectCard() {
             </Button>
 
             {status.connected && (
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                style={{ color: "var(--sa-destructive)" }}
-                onClick={handleDisconnect}
-              >
-                <Unlink size={14} />
-                <span>{isId ? "Putuskan" : "Disconnect"}</span>
-              </Button>
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy || testing}
+                  onClick={handleTestLive}
+                >
+                  <RefreshCw size={14} className={testing ? "sa-spin" : undefined} />
+                  <span>{isId ? "Cek status live" : "Test live status"}</span>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={busy}
+                  style={{ color: "var(--sa-destructive)" }}
+                  onClick={handleDisconnect}
+                >
+                  <Unlink size={14} />
+                  <span>{isId ? "Putuskan" : "Disconnect"}</span>
+                </Button>
+              </>
             )}
           </div>
         </div>

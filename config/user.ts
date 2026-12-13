@@ -52,7 +52,7 @@ const USER: User = {
     'Researching and building',
   ],
   image: {
-    profile: 'https://github.com/FaizHarofi.png',
+    profile: '',
   },
   experiences: experiences,
 };

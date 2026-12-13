@@ -5,6 +5,7 @@ import {
   AtSignIcon,
   CommandIcon,
   ExternalLink,
+  UserIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -27,6 +28,7 @@ import { VisuallyHidden } from '@repo/design-system/components/ui/visually-hidde
 
 export function MobileDrawer() {
   const [open, setOpen] = useState(false);
+  const [failedAvatarSrc, setFailedAvatarSrc] = useState<string | null>(null);
   const mounted = useMounted();
   const { person, socials, copy } = useSiteConfig();
 
@@ -57,7 +59,14 @@ export function MobileDrawer() {
     );
   }
 
-  const avatarSrc = person.avatar || 'https://github.com/FaizHarofi.png';
+  const avatarSrc = (person.avatar ?? '').trim();
+  const showAvatarImage = Boolean(avatarSrc) && failedAvatarSrc !== avatarSrc;
+  const initials = person.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
 
   return (
     <Drawer open={open} onOpenChange={setOpen}>
@@ -83,14 +92,26 @@ export function MobileDrawer() {
                 className="link-card inline-flex items-center gap-3 p-2"
                 onClick={() => setOpen(false)}
               >
-                <img
-                  src={avatarSrc}
-                  alt={person.name}
-                  width={40}
-                  height={40}
-                  loading="lazy"
-                  className="size-10 rounded-full border object-cover shadow-xs"
-                />
+                {showAvatarImage ? (
+                  <img
+                    src={avatarSrc}
+                    alt={person.name}
+                    width={40}
+                    height={40}
+                    loading="lazy"
+                    onError={() => setFailedAvatarSrc(avatarSrc)}
+                    className="size-10 rounded-full border object-cover shadow-xs"
+                  />
+                ) : (
+                  <span
+                    aria-label={person.name}
+                    className="flex size-10 shrink-0 select-none items-center justify-center rounded-full border bg-secondary font-semibold text-foreground text-xs shadow-xs"
+                  >
+                    {initials || (
+                      <UserIcon className="size-4 text-muted-foreground" />
+                    )}
+                  </span>
+                )}
                 <div className="flex flex-col">
                   <span className="font-semibold tracking-tight">
                     {person.name}

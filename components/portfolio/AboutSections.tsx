@@ -4,6 +4,7 @@ import { TechIcon } from '@/components/TechIcon';
 import { useSiteConfig } from '@/lib/providers/site-config';
 import type { About } from '@/types';
 import { reactNodeToText } from '@/utils/reactNodeToText';
+import { getTechIconLabel, stackIconName, techIconKey } from '@/utils/techIcons';
 import {
   CollapsibleChevronsIcon,
   CollapsibleContent,
@@ -294,79 +295,54 @@ export function TechnicalSkillsSection({
   skills: SkillItem[];
   title?: string;
 }) {
-  const validSkills = skills.filter((skill) => {
-    const desc = reactNodeToText(skill.description).trim();
-    const hasTags = (skill.tags ?? []).some((tag) =>
+  const orderedIcons: Array<{ name: string; label: string }> = [];
+  const seen = new Set<string>();
+
+  const pushIcon = (rawName: string, rawLabel?: string) => {
+    const trimmed = rawName.trim();
+    if (!trimmed) return;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    orderedIcons.push({
+      name: trimmed,
+      label: getTechIconLabel(rawLabel?.trim() || trimmed),
+    });
+  };
+
+  for (const skill of skills) {
+    const titleText = skill.title?.trim() ?? '';
+    const titleIsKnownIcon = Boolean(
+      titleText && (stackIconName(titleText) || techIconKey(titleText))
+    );
+    const validTags = (skill.tags ?? []).filter((tag) =>
       Boolean(tag.name?.trim() || tag.icon?.trim())
     );
-    return Boolean(skill.title?.trim() || desc || hasTags);
-  });
 
-  if (!validSkills.length) return null;
+    if (titleIsKnownIcon || validTags.length === 0) {
+      if (titleText) pushIcon(titleText);
+    } else {
+      for (const tag of validTags) {
+        pushIcon(tag.icon || tag.name, tag.name);
+      }
+    }
+  }
 
-  const iconOnlySkills = validSkills.filter((skill) => {
-    const desc = reactNodeToText(skill.description).trim();
-    const hasTags = (skill.tags?.length ?? 0) > 0;
-    return Boolean(skill.title?.trim()) && !desc && !hasTags;
-  });
-
-  const groupedSkills = validSkills.filter(
-    (skill) => !iconOnlySkills.includes(skill)
-  );
+  if (!orderedIcons.length) return null;
 
   return (
     <section className="space-y-4">
       <h2 className="font-medium text-lg">{title}</h2>
-
-      {iconOnlySkills.length > 0 && (
-        <div className="flex flex-wrap items-center gap-4">
-          {iconOnlySkills.map((skill, idx) => (
-            <TechIcon
-              key={`${skill.title}-${idx}`}
-              name={skill.title}
-              size={28}
-              label={skill.title}
-            />
-          ))}
-        </div>
-      )}
-
-      {groupedSkills.length > 0 && (
-        <div className="space-y-5">
-          {groupedSkills.map((skill, idx) => {
-            const desc = reactNodeToText(skill.description).trim();
-            const tags = skill.tags ?? [];
-
-            return (
-              <div key={`${skill.title}-${idx}`} className="space-y-2.5">
-                <div className="space-y-1">
-                  <h3 className="font-medium text-base text-foreground">
-                    {skill.title}
-                  </h3>
-                  {desc && (
-                    <p className="text-muted-foreground text-sm leading-relaxed">
-                      {desc}
-                    </p>
-                  )}
-                </div>
-
-                {tags.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-3.5 pt-0.5">
-                    {tags.map((tag, tIdx) => (
-                      <TechIcon
-                        key={`${tag.name}-${tIdx}`}
-                        name={tag.icon || tag.name}
-                        size={26}
-                        label={tag.name}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-4">
+        {orderedIcons.map((item, idx) => (
+          <TechIcon
+            key={`${item.name}-${idx}`}
+            name={item.name}
+            size={28}
+            label={item.label}
+          />
+        ))}
+      </div>
     </section>
   );
 }
