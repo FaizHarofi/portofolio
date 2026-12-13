@@ -19,16 +19,44 @@ const RELATIVE: Record<SiteLanguage, Record<string, string>> = {
   },
 };
 
-export function formatDate(date: string, includeRelative = false, language: SiteLanguage = "en") {
-  const currentDate = new Date();
-  const relative = RELATIVE[language];
-  const locale = language === "id" ? "id-ID" : "en-US";
+function pad2(n: number): string {
+  return String(n).padStart(2, "0");
+}
 
-  if (!date.includes("T")) {
-    date = `${date}T00:00:00`;
+export function formatDate(date: string, includeRelative = false, language: SiteLanguage = "en") {
+  const raw = date?.trim() ?? "";
+  if (!raw) return "";
+
+  const ymd = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|T)/.exec(raw);
+  const ym = !ymd ? /^(\d{4})-(\d{1,2})$/.exec(raw) : null;
+
+  if (ym) {
+    return `${pad2(Number(ym[2]))}-${ym[1]}`;
   }
 
-  const targetDate = new Date(date);
+  let targetDate: Date;
+  let fullDate: string;
+
+  if (ymd) {
+    const year = Number(ymd[1]);
+    const month = Number(ymd[2]);
+    const day = Number(ymd[3]);
+    targetDate = new Date(year, month - 1, day);
+    fullDate = `${pad2(day)}-${pad2(month)}-${year}`;
+  } else {
+    targetDate = new Date(raw);
+    if (Number.isNaN(targetDate.getTime())) {
+      return raw;
+    }
+    fullDate = `${pad2(targetDate.getDate())}-${pad2(targetDate.getMonth() + 1)}-${targetDate.getFullYear()}`;
+  }
+
+  if (!includeRelative) {
+    return fullDate;
+  }
+
+  const currentDate = new Date();
+  const relative = RELATIVE[language];
   const timeDifference = currentDate.getTime() - targetDate.getTime();
   const daysAgo = Math.floor(timeDifference / (1000 * 60 * 60 * 24));
   const hoursAgo = Math.floor(timeDifference / (1000 * 60 * 60));
@@ -48,16 +76,6 @@ export function formatDate(date: string, includeRelative = false, language: Site
     formattedDate = `${minutesAgo} ${relative.minute}`;
   } else {
     formattedDate = relative.now;
-  }
-
-  const fullDate = targetDate.toLocaleString(locale, {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-
-  if (!includeRelative) {
-    return fullDate;
   }
 
   return `${fullDate} (${formattedDate})`;

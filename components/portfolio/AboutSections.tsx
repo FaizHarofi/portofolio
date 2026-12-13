@@ -4,6 +4,7 @@ import { TechIcon } from '@/components/TechIcon';
 import { useSiteConfig } from '@/lib/providers/site-config';
 import type { About } from '@/types';
 import { reactNodeToText } from '@/utils/reactNodeToText';
+import { formatDate } from '@/utils/formatDate';
 import { getTechIconLabel, stackIconName, techIconKey } from '@/utils/techIcons';
 import {
   CollapsibleChevronsIcon,
@@ -173,7 +174,7 @@ export function AchievementsSection({
                     </h3>
                     {item.date && (
                       <span className="font-mono text-muted-foreground text-xs">
-                        {item.date}
+                        {formatDate(item.date, false)}
                       </span>
                     )}
                   </div>
@@ -224,7 +225,7 @@ export function AchievementsSection({
                       </h3>
                       {item.date && (
                         <span className="font-mono text-muted-foreground text-xs">
-                          {item.date}
+                          {formatDate(item.date, false)}
                         </span>
                       )}
                     </div>
@@ -258,7 +259,7 @@ export function AchievementsSection({
                           </p>
                           {(sub.description || sub.date) && (
                             <p className="font-mono text-muted-foreground text-xs">
-                              {[sub.description, sub.date]
+                              {[sub.description, sub.date ? formatDate(sub.date, false) : '']
                                 .filter(Boolean)
                                 .join(' · ')}
                             </p>

@@ -67,11 +67,9 @@ function monthLabel(value: string | undefined, language: AdminLanguage): string 
   const parts = value.split("-").map(Number);
   const locale = language === "id" ? "id-ID" : "en-US";
   if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
-    return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString(locale, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
+    const day = String(parts[2]).padStart(2, "0");
+    const month = String(parts[1]).padStart(2, "0");
+    return `${day}-${month}-${parts[0]}`;
   }
   const [year, month] = parts;
   return year && month

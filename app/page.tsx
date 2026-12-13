@@ -240,7 +240,7 @@ export default async function HomePage() {
                           </h3>
                           {item.date && (
                             <span className="font-mono text-muted-foreground text-xs">
-                              {item.date}
+                              {formatDate(item.date, false)}
                             </span>
                           )}
                         </div>
