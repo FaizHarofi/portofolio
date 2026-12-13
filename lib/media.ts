@@ -182,6 +182,31 @@ export function safeName(originalName: string): string {
   return `${Date.now()}-${base || "file"}${extension}`;
 }
 
+export function renameSafeName(currentName: string, requestedName: string): string | null {
+  const trimmedCurrent = currentName.trim();
+  const trimmedNext = requestedName.trim();
+  if (!trimmedCurrent || !trimmedNext) return null;
+
+  const slashIndex = trimmedCurrent.lastIndexOf("/");
+  const dirPrefix = slashIndex >= 0 ? trimmedCurrent.slice(0, slashIndex + 1) : "";
+  const currentLeaf = slashIndex >= 0 ? trimmedCurrent.slice(slashIndex + 1) : trimmedCurrent;
+  const extension = extensionOf(currentLeaf);
+  if (!extension || !(extension in ALLOWED_MEDIA_TYPES)) return null;
+
+  const stripped = trimmedNext.toLowerCase().endsWith(extension)
+    ? trimmedNext.slice(0, -extension.length)
+    : trimmedNext;
+
+  const cleanBase = stripped
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^[-_]+|[-_]+$/g, "")
+    .slice(0, 80);
+
+  if (!cleanBase) return null;
+  return `${dirPrefix}${cleanBase}${extension}`;
+}
+
 export function formatBytes(bytes: number | null): string {
   if (bytes === null || bytes <= 0) return "—";
   if (bytes < 1024) return `${bytes} B`;

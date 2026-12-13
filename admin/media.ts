@@ -72,3 +72,16 @@ export async function deleteMediaMany(names: string[]) {
     method: "DELETE",
   });
 }
+
+export async function renameMedia(
+  name: string,
+  newName: string,
+  url?: string,
+): Promise<{ name: string; url: string }> {
+  const { file } = await request<{ file: { name: string; url: string } }>("/api/admin/media", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, newName, url }),
+  });
+  return file;
+}

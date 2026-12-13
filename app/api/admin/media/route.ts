@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { requireAdmin } from "@/lib/admin-api";
-import { deleteBlobs, isBlobEnabled, listBlobs, putBlob } from "@/lib/blob";
+import { type AdminGuard, requireAdmin } from "@/lib/admin-api";
+import { deleteBlobs, isBlobEnabled, listBlobs, putBlob, renameBlob } from "@/lib/blob";
 import { getUploadLimitMB } from "@/lib/data/settings";
 import {
   LOCAL_UPLOAD_DIR,
@@ -12,8 +12,12 @@ import {
   isAllowedFile,
   matchesMagicBytes,
   mimeTypeFromName,
+  renameSafeName,
   safeName,
 } from "@/lib/media";
+import { revalidateSite } from "@/lib/revalidate";
+import { listLocalPosts, updateLocalPost } from "@/lib/server/local-posts";
+import { readLocalSettings, writeLocalSettings } from "@/lib/server/local-settings";
 import { type NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -263,4 +267,221 @@ export async function DELETE(request: NextRequest) {
   }
 
   return NextResponse.json({ ok: true, deleted, failed });
+}
+
+function replaceUrlInValue<T>(value: T, oldUrl: string, newUrl: string): { next: T; changed: boolean } {
+  if (typeof value === "string") {
+    if (!value.includes(oldUrl)) return { next: value, changed: false };
+    return { next: value.split(oldUrl).join(newUrl) as T, changed: true };
+  }
+  if (Array.isArray(value)) {
+    let changed = false;
+    const next = value.map((item) => {
+      const res = replaceUrlInValue(item, oldUrl, newUrl);
+      if (res.changed) changed = true;
+      return res.next;
+    });
+    return { next: (changed ? next : value) as T, changed };
+  }
+  if (value && typeof value === "object") {
+    let changed = false;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      const res = replaceUrlInValue(v, oldUrl, newUrl);
+      if (res.changed) changed = true;
+      out[k] = res.next;
+    }
+    return { next: (changed ? out : value) as T, changed };
+  }
+  return { next: value, changed: false };
+}
+
+async function syncRenamedUrlReferences(
+  guard: Exclude<AdminGuard, { error: NextResponse }>,
+  oldUrl: string,
+  newUrl: string,
+): Promise<void> {
+  if (!oldUrl || !newUrl || oldUrl === newUrl) return;
+
+  try {
+    if (guard.mode === "local") {
+      const settings = readLocalSettings();
+      const updatedSettings: Record<string, unknown> = {};
+      for (const key of ["person", "about", "gallery"] as const) {
+        if (key in settings) {
+          const res = replaceUrlInValue(settings[key], oldUrl, newUrl);
+          if (res.changed) updatedSettings[key] = res.next;
+        }
+      }
+      if (Object.keys(updatedSettings).length > 0) {
+        writeLocalSettings(updatedSettings);
+      }
+
+      for (const post of listLocalPosts()) {
+        const coverRes = replaceUrlInValue(post.cover_image, oldUrl, newUrl);
+        const imagesRes = replaceUrlInValue(post.images, oldUrl, newUrl);
+        const htmlRes = replaceUrlInValue(post.content_html, oldUrl, newUrl);
+        const contentRes = replaceUrlInValue(post.content, oldUrl, newUrl);
+        if (coverRes.changed || imagesRes.changed || htmlRes.changed || contentRes.changed) {
+          updateLocalPost(post.id, {
+            cover_image: coverRes.next,
+            images: imagesRes.next,
+            content_html: htmlRes.next,
+            content: contentRes.next,
+          });
+        }
+      }
+      revalidateSite();
+      return;
+    }
+
+    const { data: settingsRows } = await guard.supabase
+      .from("site_settings")
+      .select("key, value")
+      .in("key", ["person", "about", "gallery"]);
+
+    for (const row of settingsRows ?? []) {
+      const res = replaceUrlInValue(row.value, oldUrl, newUrl);
+      if (res.changed) {
+        await guard.supabase
+          .from("site_settings")
+          .upsert({ key: row.key, value: res.next }, { onConflict: "key" });
+      }
+    }
+
+    const { data: postRows } = await guard.supabase
+      .from("posts")
+      .select("id, cover_image, images, content_html, content");
+
+    for (const post of postRows ?? []) {
+      const coverRes = replaceUrlInValue(post.cover_image, oldUrl, newUrl);
+      const imagesRes = replaceUrlInValue(post.images, oldUrl, newUrl);
+      const htmlRes = replaceUrlInValue(post.content_html, oldUrl, newUrl);
+      const contentRes = replaceUrlInValue(post.content, oldUrl, newUrl);
+      if (coverRes.changed || imagesRes.changed || htmlRes.changed || contentRes.changed) {
+        await guard.supabase
+          .from("posts")
+          .update({
+            cover_image: coverRes.next,
+            images: imagesRes.next,
+            content_html: htmlRes.next,
+            content: contentRes.next,
+          })
+          .eq("id", post.id);
+      }
+    }
+
+    revalidateSite();
+  } catch (error) {
+    console.warn("[media] url reference sync warning:", error);
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  const guard = await requireAdmin();
+  if (guard.error) return guard.error;
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "invalid-json" }, { status: 400 });
+  }
+
+  const rawName =
+    typeof body === "object" && body !== null && typeof (body as { name?: unknown }).name === "string"
+      ? (body as { name: string }).name.trim()
+      : "";
+  const rawNewName =
+    typeof body === "object" && body !== null && typeof (body as { newName?: unknown }).newName === "string"
+      ? (body as { newName: string }).newName.trim()
+      : "";
+  const rawUrl =
+    typeof body === "object" && body !== null && typeof (body as { url?: unknown }).url === "string"
+      ? (body as { url: string }).url.trim()
+      : "";
+
+  if (!isSafeName(rawName)) {
+    return NextResponse.json({ error: "invalid-name" }, { status: 400 });
+  }
+
+  const targetName = renameSafeName(rawName, rawNewName);
+  if (!targetName || !isSafeName(targetName)) {
+    return NextResponse.json({ error: "invalid-name" }, { status: 400 });
+  }
+
+  if (targetName === rawName) {
+    return NextResponse.json({
+      file: { name: rawName, url: rawUrl || `${LOCAL_UPLOAD_URL}/${rawName}` },
+    });
+  }
+
+  let newUrl: string | null = null;
+  let finalName = targetName;
+  const oldUrl = rawUrl || `${LOCAL_UPLOAD_URL}/${rawName}`;
+
+  if (isBlobEnabled() && (!rawUrl || rawUrl.includes(".public.blob.vercel-storage.com"))) {
+    const blobs = await listBlobs();
+    const match = blobs.find((b) => b.name === rawName);
+    if (match) {
+      if (blobs.some((b) => b.name === targetName)) {
+        return NextResponse.json({ error: "already-exists" }, { status: 409 });
+      }
+      const renamed = await renameBlob(rawName, targetName, match.url);
+      if ("error" in renamed) {
+        const status = renamed.error.toLowerCase().includes("exist") ? 409 : 400;
+        return NextResponse.json(
+          { error: status === 409 ? "already-exists" : renamed.error },
+          { status },
+        );
+      }
+      newUrl = renamed.url;
+      finalName = renamed.name;
+    }
+  }
+
+  if (!newUrl && guard.mode === "supabase" && (!rawUrl || rawUrl.includes(".supabase.co"))) {
+    const { error } = await guard.supabase.storage
+      .from(MEDIA_BUCKET)
+      .move(rawName, targetName);
+    if (!error) {
+      newUrl = guard.supabase.storage.from(MEDIA_BUCKET).getPublicUrl(targetName).data.publicUrl;
+    } else if (error.message.toLowerCase().includes("exist")) {
+      return NextResponse.json({ error: "already-exists" }, { status: 409 });
+    }
+  }
+
+  if (!newUrl) {
+    const oldPath = path.join(/*turbopackIgnore: true*/ localDir, rawName);
+    const newPath = path.join(/*turbopackIgnore: true*/ localDir, targetName);
+
+    const oldExists = await fs
+      .access(/*turbopackIgnore: true*/ oldPath)
+      .then(() => true)
+      .catch(() => false);
+    if (!oldExists) {
+      return NextResponse.json({ error: "not-found" }, { status: 404 });
+    }
+
+    const targetExists = await fs
+      .access(/*turbopackIgnore: true*/ newPath)
+      .then(() => true)
+      .catch(() => false);
+    if (targetExists) {
+      return NextResponse.json({ error: "already-exists" }, { status: 409 });
+    }
+
+    await fs.rename(/*turbopackIgnore: true*/ oldPath, /*turbopackIgnore: true*/ newPath);
+    newUrl = `${LOCAL_UPLOAD_URL}/${targetName}`;
+  }
+
+  await syncRenamedUrlReferences(guard, oldUrl, newUrl);
+
+  return NextResponse.json({
+    file: {
+      name: finalName,
+      url: newUrl,
+      mimeType: canonicalMimeType(finalName) ?? mimeTypeFromName(finalName),
+    },
+  });
 }

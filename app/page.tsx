@@ -284,33 +284,42 @@ export default async function HomePage() {
                   </Link>
                 </PanelHeader>
                 <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
-                  {recentAchievements.slice(0, 4).map((item, idx) => (
-                    <div
-                      key={`${item.title}-${idx}`}
-                      className="flex items-start gap-3 p-4"
-                    >
-                      <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-muted/60 text-muted-foreground">
-                        <AwardIcon className="size-3.5" />
-                      </div>
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <h3 className="font-medium text-foreground text-sm">
-                            {item.title}
-                          </h3>
-                          {item.date && (
-                            <span className="font-mono text-muted-foreground text-xs">
-                              {formatDate(item.date, false)}
-                            </span>
+                  {recentAchievements.slice(0, 4).map((item, idx) => {
+                    const displayDate =
+                      item.date?.trim() ||
+                      (item.items ?? [])
+                        .map((s) => s.date?.trim() ?? '')
+                        .filter(Boolean)
+                        .sort((a, b) => b.localeCompare(a))[0] ||
+                      '';
+                    return (
+                      <div
+                        key={`${item.title}-${idx}`}
+                        className="flex items-start gap-3 p-4"
+                      >
+                        <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-muted/60 text-muted-foreground">
+                          <AwardIcon className="size-3.5" />
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <h3 className="font-medium text-foreground text-sm">
+                              {item.title}
+                            </h3>
+                            {displayDate && (
+                              <span className="font-mono text-muted-foreground text-xs">
+                                {formatDate(displayDate, false)}
+                              </span>
+                            )}
+                          </div>
+                          {item.issuer && (
+                            <p className="text-muted-foreground text-xs">
+                              {item.issuer}
+                            </p>
                           )}
                         </div>
-                        {item.issuer && (
-                          <p className="text-muted-foreground text-xs">
-                            {item.issuer}
-                          </p>
-                        )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </Panel>
             </section>

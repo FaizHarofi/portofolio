@@ -7,6 +7,7 @@ import {
   fetchUploadLimitMB,
   formatBytes,
   listMedia,
+  renameMedia,
   uploadMedia,
 } from "@/admin/media";
 import { Alert, Button, Checkbox, Input } from "@/admin/ui";
@@ -19,6 +20,7 @@ import {
   File as FileIcon,
   Loader2,
   Music,
+  Pencil,
   Search,
   Trash2,
   Upload,
@@ -31,6 +33,13 @@ type MediaFilter = "all" | MediaKind;
 
 function displayName(name: string): string {
   return name.split("/").pop() ?? name;
+}
+
+function splitNameExt(name: string): { stem: string; ext: string } {
+  const leaf = displayName(name);
+  const dot = leaf.lastIndexOf(".");
+  if (dot <= 0) return { stem: leaf, ext: "" };
+  return { stem: leaf.slice(0, dot), ext: leaf.slice(dot) };
 }
 
 function Preview({ file, onClick }: { file: MediaFile; onClick?: () => void }) {
@@ -88,7 +97,8 @@ interface MediaGridProps {
 }
 
 export function MediaGrid({ onSelect, defaultFilter = "all" }: MediaGridProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const isId = language === "id";
   const inputRef = useRef<HTMLInputElement>(null);
 
   const selectable = !onSelect;
@@ -102,6 +112,9 @@ export function MediaGrid({ onSelect, defaultFilter = "all" }: MediaGridProps) {
   const [copied, setCopied] = useState<string | null>(null);
   const [limitMB, setLimitMB] = useState<number | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string[] | null>(null);
+  const [editingName, setEditingName] = useState<string | null>(null);
+  const [draftName, setDraftName] = useState("");
+  const [renaming, setRenaming] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -223,6 +236,64 @@ export function MediaGrid({ onSelect, defaultFilter = "all" }: MediaGridProps) {
     await navigator.clipboard.writeText(url);
     setCopied(url);
     window.setTimeout(() => setCopied(null), 2000);
+  };
+
+  const startRename = (file: MediaFile) => {
+    const { stem } = splitNameExt(file.name);
+    setEditingName(file.name);
+    setDraftName(stem);
+    setMessage(null);
+  };
+
+  const cancelRename = () => {
+    setEditingName(null);
+    setDraftName("");
+  };
+
+  const submitRename = async (file: MediaFile) => {
+    if (renaming) return;
+    const trimmed = draftName.trim();
+    if (!trimmed) {
+      cancelRename();
+      return;
+    }
+
+    setRenaming(true);
+    setMessage(null);
+    try {
+      const updated = await renameMedia(file.name, trimmed, file.url);
+      setFiles((current) =>
+        current.map((item) =>
+          item.name === file.name
+            ? { ...item, name: updated.name, url: updated.url }
+            : item,
+        ),
+      );
+      setSelected((current) =>
+        current.map((item) => (item === file.name ? updated.name : item)),
+      );
+      setEditingName(null);
+      setDraftName("");
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      if (code === "already-exists") {
+        setMessage(
+          isId
+            ? "Nama file tersebut sudah dipakai. Gunakan nama lain."
+            : "A file with that name already exists. Choose another name.",
+        );
+      } else if (code === "invalid-name") {
+        setMessage(
+          isId
+            ? "Nama file tidak valid. Gunakan huruf, angka, tanda hubung, atau garis bawah."
+            : "Invalid filename. Use letters, numbers, hyphens, or underscores.",
+        );
+      } else {
+        setMessage(isId ? "Gagal mengganti nama file." : "Failed to rename file.");
+      }
+    } finally {
+      setRenaming(false);
+    }
   };
 
   const filterButtons: Array<{ value: MediaFilter; label: string }> = [
@@ -391,68 +462,131 @@ export function MediaGrid({ onSelect, defaultFilter = "all" }: MediaGridProps) {
         </div>
       ) : (
         <div className="sa-grid-media">
-          {filteredFiles.map((file, index) => (
-            <div key={file.name} className="sa-media-card">
-              <div className="sa-row" style={{ gap: 8, minWidth: 0 }}>
-                {selectable && (
-                  <Checkbox
-                    id={`media-select-${index}`}
-                    checked={selected.includes(file.name)}
-                    onCheckedChange={() => toggleSelected(file.name)}
-                  />
+          {filteredFiles.map((file, index) => {
+            const isEditing = editingName === file.name;
+            const { ext } = splitNameExt(file.name);
+            return (
+              <div key={file.name} className="sa-media-card">
+                {isEditing ? (
+                  <form
+                    className="sa-row"
+                    style={{ gap: 4, minWidth: 0 }}
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      submitRename(file);
+                    }}
+                  >
+                    <Input
+                      compact
+                      autoFocus
+                      value={draftName}
+                      disabled={renaming}
+                      aria-label={isId ? "Nama file baru" : "New filename"}
+                      onChange={(event) => setDraftName(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") cancelRename();
+                      }}
+                      style={{ flex: 1, minWidth: 0, height: 28, fontSize: 12 }}
+                    />
+                    {ext && (
+                      <span className="sa-text-xs sa-muted" style={{ flexShrink: 0 }}>
+                        {ext}
+                      </span>
+                    )}
+                    <Button
+                      type="submit"
+                      size="icon-sm"
+                      variant="ghost"
+                      disabled={renaming}
+                      aria-label={t("common.save")}
+                    >
+                      {renaming ? <Loader2 size={13} className="sa-spin" /> : <Check size={13} />}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      disabled={renaming}
+                      aria-label={t("common.cancel")}
+                      onClick={cancelRename}
+                    >
+                      <X size={13} />
+                    </Button>
+                  </form>
+                ) : (
+                  <div className="sa-row" style={{ gap: 8, minWidth: 0 }}>
+                    {selectable && (
+                      <Checkbox
+                        id={`media-select-${index}`}
+                        checked={selected.includes(file.name)}
+                        onCheckedChange={() => toggleSelected(file.name)}
+                      />
+                    )}
+                    <span
+                      className="sa-text-xs sa-truncate"
+                      style={{ flex: 1, fontWeight: 500, cursor: selectable ? "pointer" : "default" }}
+                      title={displayName(file.name)}
+                      onClick={selectable ? () => toggleSelected(file.name) : undefined}
+                    >
+                      {displayName(file.name)}
+                    </span>
+                    {!onSelect && (
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={isId ? "Ganti nama" : "Rename"}
+                        onClick={() => startRename(file)}
+                      >
+                        <Pencil size={13} />
+                      </Button>
+                    )}
+                  </div>
                 )}
-                <span
-                  className="sa-text-xs sa-truncate"
-                  style={{ flex: 1, fontWeight: 500, cursor: selectable ? "pointer" : "default" }}
-                  onClick={selectable ? () => toggleSelected(file.name) : undefined}
-                >
-                  {displayName(file.name)}
-                </span>
+
+                <Preview file={file} onClick={onSelect ? () => onSelect(file.url) : undefined} />
+
+                <span className="sa-text-xs sa-muted">{formatBytes(file.size)}</span>
+
+                {onSelect ? (
+                  <div className="sa-row-between" style={{ gap: 6 }}>
+                    <Button
+                      size="sm"
+                      variant="default"
+                      style={{ flex: 1 }}
+                      onClick={() => onSelect(file.url)}
+                    >
+                      {t("media.select")}
+                    </Button>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      style={{ color: "var(--sa-destructive)" }}
+                      aria-label={t("common.delete")}
+                      onClick={() => setPendingDelete([file.name])}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="sa-row-between" style={{ gap: 6 }}>
+                    <Button size="sm" variant="outline" onClick={() => handleCopy(file.url)}>
+                      {copied === file.url ? <Check /> : <Copy />}
+                      {copied === file.url ? t("media.copied") : t("media.copy")}
+                    </Button>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      style={{ color: "var(--sa-destructive)" }}
+                      aria-label={t("common.delete")}
+                      onClick={() => setPendingDelete([file.name])}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                )}
               </div>
-
-              <Preview file={file} onClick={onSelect ? () => onSelect(file.url) : undefined} />
-
-              <span className="sa-text-xs sa-muted">{formatBytes(file.size)}</span>
-
-              {onSelect ? (
-                <div className="sa-row-between" style={{ gap: 6 }}>
-                  <Button
-                    size="sm"
-                    variant="default"
-                    style={{ flex: 1 }}
-                    onClick={() => onSelect(file.url)}
-                  >
-                    {t("media.select")}
-                  </Button>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    style={{ color: "var(--sa-destructive)" }}
-                    aria-label={t("common.delete")}
-                    onClick={() => setPendingDelete([file.name])}
-                  >
-                    <Trash2 />
-                  </Button>
-                </div>
-              ) : (
-                <div className="sa-row-between" style={{ gap: 6 }}>
-                  <Button size="sm" variant="outline" onClick={() => handleCopy(file.url)}>
-                    {copied === file.url ? <Check /> : <Copy />}
-                    {copied === file.url ? t("media.copied") : t("media.copy")}
-                  </Button>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    style={{ color: "var(--sa-destructive)" }}
-                    aria-label={t("common.delete")}
-                    onClick={() => setPendingDelete([file.name])}
-                  >
-                    <Trash2 />
-                  </Button>
-                </div>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
