@@ -9,7 +9,7 @@ import '@/resources/rich-text.scss';
 import Navigation from '@/components/navigation';
 import { PageTransition } from '@/components/navigation/page-transition';
 import { META_THEME_COLORS } from '@/config/site';
-import { getPerson, getSocial } from '@/lib/data/content';
+import { getFullName, getPerson, getSocial } from '@/lib/data/content';
 import { getSiteLanguage } from '@/lib/data/settings';
 import { Providers } from '@/lib/providers';
 import { baseURL } from '@/resources';
@@ -22,15 +22,16 @@ export const viewport: Viewport = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const person = await getPerson();
+  const displayName = person.name?.trim() || getFullName(person);
   return {
     title: {
       template: `%s`,
-      default: `${person.name} — MyPortofolio`,
+      default: `${displayName} — MyPortofolio`,
     },
-    description: `Portfolio website showcasing ${person.name}'s work as a ${person.role}.`,
+    description: `Portfolio website showcasing ${getFullName(person)}'s work as a ${person.role}.`,
     metadataBase: new URL(baseURL),
     openGraph: {
-      title: `${person.name} — MyPortofolio`,
+      title: `${displayName} — MyPortofolio`,
       siteName: 'MyPortofolio',
       type: 'website',
       url: baseURL,

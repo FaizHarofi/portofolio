@@ -18,7 +18,6 @@ import {
   type MediaRef,
   type PostRow,
   type PostType,
-  type TeamMember,
   isMdxContent,
 } from "@/types/db.types";
 import type { JSONContent } from "@tiptap/core";
@@ -39,7 +38,6 @@ interface PostEditorProps {
 interface FormState {
   title: string;
   slug: string;
-  subtitle: string;
   summary: string;
   tag: string;
   cover_image: string;
@@ -57,7 +55,6 @@ function initialState(post?: PostRow): FormState {
   return {
     title: post?.title ?? "",
     slug: post?.slug ?? "",
-    subtitle: post?.subtitle ?? "",
     summary: post?.summary ?? "",
     tag: post?.tag ?? "",
     cover_image: post?.cover_image ?? "",
@@ -78,7 +75,6 @@ export function PostEditor({ type, initial }: PostEditorProps) {
   const [mdxSource, setMdxSource] = useState<string>(
     isMdxContent(initial?.content) ? initial.content.source : "",
   );
-  const [team, setTeam] = useState<TeamMember[]>(initial?.team ?? []);
   const [images, setImages] = useState<MediaRef[]>(initial?.images ?? []);
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -126,7 +122,6 @@ export function PostEditor({ type, initial }: PostEditorProps) {
         status,
         title: form.title,
         slug: toCleanSlug(form.slug || form.title),
-        subtitle: form.subtitle,
         summary: form.summary,
         tag: form.tag,
         cover_image: form.cover_image,
@@ -138,7 +133,6 @@ export function PostEditor({ type, initial }: PostEditorProps) {
 
       if (type === "project") {
         payload.link = form.link;
-        payload.team = team;
         const gallery: MediaRef[] = images.length
           ? images
           : form.cover_image
@@ -238,43 +232,25 @@ export function PostEditor({ type, initial }: PostEditorProps) {
             </Field>
 
             {type === "project" ? (
-              <>
-                <Field id="post-subtitle" label={t("common.subtitle")}>
-                  <Input
-                    id="post-subtitle"
-                    value={form.subtitle}
-                    onChange={(event) => update("subtitle", event.target.value)}
-                  />
-                </Field>
-                <Field
+              <Field
+                id="post-tag"
+                label={t("post.techStack")}
+                hint={t("post.techStackHint")}
+              >
+                <TechStackMultiSelect
                   id="post-tag"
-                  label={t("post.techStack")}
-                  hint={t("post.techStackHint")}
-                >
-                  <TechStackMultiSelect
-                    id="post-tag"
-                    value={form.tag}
-                    onChange={(next) => update("tag", next)}
-                  />
-                </Field>
-              </>
+                  value={form.tag}
+                  onChange={(next) => update("tag", next)}
+                />
+              </Field>
             ) : (
-              <div className="sa-grid-2">
-                <Field id="post-subtitle" label={t("common.subtitle")}>
-                  <Input
-                    id="post-subtitle"
-                    value={form.subtitle}
-                    onChange={(event) => update("subtitle", event.target.value)}
-                  />
-                </Field>
-                <Field id="post-tag" label={t("post.category")}>
-                  <Input
-                    id="post-tag"
-                    value={form.tag}
-                    onChange={(event) => update("tag", event.target.value)}
-                  />
-                </Field>
-              </div>
+              <Field id="post-tag" label={t("post.category")}>
+                <Input
+                  id="post-tag"
+                  value={form.tag}
+                  onChange={(event) => update("tag", event.target.value)}
+                />
+              </Field>
             )}
 
             <Field id="post-summary" label={t("common.summary")}>
@@ -418,82 +394,6 @@ export function PostEditor({ type, initial }: PostEditorProps) {
                       <Trash2 />
                       {t("common.delete")}
                     </Button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {type === "project" && (
-        <Card>
-          <CardHeader row>
-            <CardTitle>{t("projects.team")}</CardTitle>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setTeam([...team, { name: "", role: "", avatar: "" }])}
-            >
-              <Plus />
-              {t("projects.addTeam")}
-            </Button>
-          </CardHeader>
-          <CardContent>
-            {team.length === 0 ? (
-              <p className="sa-text-xs sa-muted" style={{ margin: 0 }}>
-                {t("common.empty")}
-              </p>
-            ) : (
-              <div className="sa-stack-sm">
-                {team.map((member, index) => (
-                  <div
-                    key={index}
-                    className="sa-grid-2"
-                    style={{
-                      padding: 12,
-                      border: "1px solid var(--sa-border)",
-                      borderRadius: "var(--sa-radius-md)",
-                      alignItems: "end",
-                    }}
-                  >
-                    <Field id={`team-name-${index}`} label={t("projects.teamName")}>
-                      <Input
-                        id={`team-name-${index}`}
-                        value={member.name}
-                        onChange={(event) =>
-                          setTeam((current) =>
-                            current.map((item, i) =>
-                              i === index ? { ...item, name: event.target.value } : item,
-                            ),
-                          )
-                        }
-                      />
-                    </Field>
-                    <div className="sa-row" style={{ alignItems: "flex-end", gap: 8 }}>
-                      <Field id={`team-role-${index}`} label={t("projects.teamRole")}>
-                        <Input
-                          id={`team-role-${index}`}
-                          value={member.role ?? ""}
-                          onChange={(event) =>
-                            setTeam((current) =>
-                              current.map((item, i) =>
-                                i === index ? { ...item, role: event.target.value } : item,
-                              ),
-                            )
-                          }
-                        />
-                      </Field>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        style={{ color: "var(--sa-destructive)" }}
-                        aria-label={t("common.delete")}
-                        onClick={() => setTeam((current) => current.filter((_, i) => i !== index))}
-                      >
-                        <Trash2 />
-                      </Button>
-                    </div>
                   </div>
                 ))}
               </div>

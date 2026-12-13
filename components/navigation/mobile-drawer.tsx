@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { memo, useState } from 'react';
 
+import { resolveAvatarUrl } from '@/lib/avatar';
 import { DockNavItems } from '@/lib/config';
 import { useMounted } from '@/lib/hooks/use-mounted';
 import { useSiteConfig } from '@/lib/providers/site-config';
@@ -59,9 +60,14 @@ export function MobileDrawer() {
     );
   }
 
-  const avatarSrc = (person.avatar ?? '').trim();
+  const fullName = [person.firstName, person.lastName]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  const displayName = person.name?.trim() || fullName;
+  const avatarSrc = resolveAvatarUrl(person.avatar, socials);
   const showAvatarImage = Boolean(avatarSrc) && failedAvatarSrc !== avatarSrc;
-  const initials = person.name
+  const initials = (fullName || displayName)
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
@@ -95,7 +101,7 @@ export function MobileDrawer() {
                 {showAvatarImage ? (
                   <img
                     src={avatarSrc}
-                    alt={person.name}
+                    alt={displayName}
                     width={40}
                     height={40}
                     loading="lazy"
@@ -104,7 +110,7 @@ export function MobileDrawer() {
                   />
                 ) : (
                   <span
-                    aria-label={person.name}
+                    aria-label={displayName}
                     className="flex size-10 shrink-0 select-none items-center justify-center rounded-full border bg-secondary font-semibold text-foreground text-xs shadow-xs"
                   >
                     {initials || (
@@ -114,7 +120,7 @@ export function MobileDrawer() {
                 )}
                 <div className="flex flex-col">
                   <span className="font-semibold tracking-tight">
-                    {person.name}
+                    {displayName}
                   </span>
                   <span className="text-neutral-600 text-xs dark:text-neutral-400">
                     {person.role}

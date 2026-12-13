@@ -1,7 +1,8 @@
 import { AdminShell } from "@/admin/components/AdminShell";
 import { SupabaseNotice } from "@/admin/components/SupabaseNotice";
 import { AUTH_COOKIE, verifyAuthToken } from "@/lib/auth";
-import { getPerson } from "@/lib/data/content";
+import { resolveAvatarUrl } from "@/lib/avatar";
+import { getPerson, getSocial } from "@/lib/data/content";
 import { getSupabaseStatus } from "@/lib/supabase/status";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -15,14 +16,18 @@ export default async function AdminPanelLayout({ children }: { children: React.R
     redirect("/admin/login");
   }
 
-  const [status, person] = await Promise.all([getSupabaseStatus(), getPerson()]);
+  const [status, person, socials] = await Promise.all([
+    getSupabaseStatus(),
+    getPerson(),
+    getSocial(),
+  ]);
 
   return (
     <AdminShell
       user={{
         name: person.name,
         email: person.email,
-        avatar: person.avatar || undefined,
+        avatar: resolveAvatarUrl(person.avatar, socials) || undefined,
       }}
     >
       <SupabaseNotice enabled={status.enabled} reason={status.reason} />
