@@ -17,6 +17,8 @@ const WRITABLE_KEYS: SiteSettingsKey[] = [
   "media",
 ];
 
+const WRITABLE_KEY_SET = new Set<string>(WRITABLE_KEYS);
+
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -26,10 +28,16 @@ export async function GET() {
   if (guard.error) return guard.error;
 
   if (guard.mode === "local") {
-    return NextResponse.json({ settings: readLocalSettings() });
+    const filtered = Object.fromEntries(
+      Object.entries(readLocalSettings()).filter(([key]) => WRITABLE_KEY_SET.has(key)),
+    );
+    return NextResponse.json({ settings: filtered });
   }
 
-  const { data, error } = await guard.supabase.from("site_settings").select("key, value");
+  const { data, error } = await guard.supabase
+    .from("site_settings")
+    .select("key, value")
+    .in("key", WRITABLE_KEYS);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   return NextResponse.json({

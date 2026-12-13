@@ -8,7 +8,9 @@ import {
   LOCAL_UPLOAD_URL,
   MEDIA_BUCKET,
   type MediaFile,
+  canonicalMimeType,
   isAllowedFile,
+  matchesMagicBytes,
   mimeTypeFromName,
   safeName,
 } from "@/lib/media";
@@ -112,7 +114,7 @@ export async function POST(request: NextRequest) {
 
   const formData = await request.formData().catch(() => null);
   const file = formData?.get("file");
-  if (!(file instanceof File)) {
+  if (!(file instanceof File) || file.size === 0) {
     return NextResponse.json({ error: "invalid-file" }, { status: 400 });
   }
   if (!isAllowedFile(file.name, file.type)) {
@@ -122,9 +124,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "too-large" }, { status: 413 });
   }
 
+  const contentType = canonicalMimeType(file.name);
+  if (!contentType) {
+    return NextResponse.json({ error: "invalid-type" }, { status: 400 });
+  }
+
   const name = safeName(file.name);
   const bytes = Buffer.from(await file.arrayBuffer());
-  const contentType = file.type;
+  if (!matchesMagicBytes(file.name, bytes)) {
+    return NextResponse.json({ error: "invalid-type" }, { status: 400 });
+  }
 
   if (isBlobEnabled()) {
     const blob = await putBlob(name, bytes, contentType);

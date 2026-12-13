@@ -1,4 +1,4 @@
-import { AUTH_COOKIE, hasAuthCookie } from '@/lib/auth-cookie';
+import { AUTH_COOKIE, verifyAuthToken } from '@/lib/auth';
 import { type NextRequest, NextResponse } from 'next/server';
 
 const PUBLIC_ADMIN_PATHS = ['/admin/login'];
@@ -13,7 +13,7 @@ function redirect(request: NextRequest, pathname: string) {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isPublicAdminPath = PUBLIC_ADMIN_PATHS.includes(pathname);
-  const authed = hasAuthCookie(request.cookies.get(AUTH_COOKIE)?.value);
+  const authed = verifyAuthToken(request.cookies.get(AUTH_COOKIE)?.value);
 
   if (pathname.startsWith('/api/admin')) {
     if (!authed) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
