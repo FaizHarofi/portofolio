@@ -187,7 +187,7 @@ export function AchievementsSection({
     <section className="space-y-4">
       <h2 className="font-medium text-lg">{title}</h2>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
         {validItems.map((item, idx) => {
           const cardKey = `${item.title}-${idx}`;
           const subItems = (item.items ?? []).filter((sub) =>
@@ -211,9 +211,7 @@ export function AchievementsSection({
           return (
             <div
               key={cardKey}
-              className={`group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground/25 ${
-                hasSub && isExpanded ? 'sm:col-span-2' : ''
-              }`}
+              className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground/25"
             >
               {coverImage ? (
                 <div
@@ -246,17 +244,17 @@ export function AchievementsSection({
                         });
                     }
                   }}
-                  className="relative aspect-[16/10] w-full cursor-pointer overflow-hidden border-b border-border bg-muted/40"
+                  className="relative aspect-[14/10] w-full cursor-pointer overflow-hidden border-b border-border bg-muted/30"
                 >
                   <img
                     src={coverImage}
                     alt={item.title}
                     loading="lazy"
-                    className="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02]"
+                    className="size-full object-contain transition-transform duration-300 ease-out group-hover:scale-[1.02]"
                   />
 
                   {hasSub && (
-                    <span className="absolute top-2.5 right-2.5 rounded-full border border-border/80 bg-background/85 px-2.5 py-0.5 font-mono text-[11px] font-medium text-foreground shadow-xs backdrop-blur-sm">
+                    <span className="absolute top-2 right-2 rounded-full border border-border/80 bg-background/90 px-2 py-0.5 font-mono text-[10px] font-medium text-foreground shadow-xs backdrop-blur-sm">
                       {stageBadgeText}
                     </span>
                   )}
@@ -360,8 +358,8 @@ export function AchievementsSection({
               </div>
 
               {hasSub && isExpanded && (
-                <div className="space-y-3 border-t border-border/70 bg-muted/20 p-3.5">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-2.5 border-t border-border/70 bg-muted/20 p-3">
+                  <div className="grid grid-cols-2 gap-2.5">
                     {subItems.map((sub, sIdx) => {
                       const subImage = sub.image?.trim() || '';
                       return (
@@ -383,30 +381,30 @@ export function AchievementsSection({
                                   link: sub.link,
                                 })
                               }
-                              className="relative aspect-[16/10] w-full overflow-hidden border-b border-border bg-muted/40 text-left"
+                              className="relative aspect-[14/10] w-full overflow-hidden border-b border-border bg-muted/30 text-left"
                             >
                               <img
                                 src={subImage}
                                 alt={sub.title}
                                 loading="lazy"
-                                className="size-full object-cover transition-transform duration-300 ease-out group-hover/sub:scale-[1.02]"
+                                className="size-full object-contain transition-transform duration-300 ease-out group-hover/sub:scale-[1.02]"
                               />
                               <span
                                 aria-hidden="true"
-                                className="absolute right-2 bottom-2 flex size-6 items-center justify-center rounded-full border border-border/80 bg-background/85 text-foreground opacity-0 shadow-xs backdrop-blur-sm transition-opacity duration-200 group-hover/sub:opacity-100"
+                                className="absolute right-1.5 bottom-1.5 flex size-5 items-center justify-center rounded-full border border-border/80 bg-background/90 text-foreground opacity-0 shadow-xs backdrop-blur-sm transition-opacity duration-200 group-hover/sub:opacity-100"
                               >
-                                <Maximize2Icon className="size-3" />
+                                <Maximize2Icon className="size-2.5" />
                               </span>
                             </button>
                           )}
 
-                          <div className="flex items-start justify-between gap-2 p-2.5">
+                          <div className="flex items-start justify-between gap-1.5 p-2">
                             <div className="min-w-0 space-y-0.5">
-                              <p className="font-medium text-foreground text-xs leading-snug">
+                              <p className="line-clamp-2 font-medium text-foreground text-[11px] leading-snug">
                                 {sub.title}
                               </p>
                               {(sub.description || sub.date) && (
-                                <p className="font-mono text-[11px] text-muted-foreground">
+                                <p className="truncate font-mono text-[10px] text-muted-foreground">
                                   {[
                                     sub.description,
                                     sub.date
