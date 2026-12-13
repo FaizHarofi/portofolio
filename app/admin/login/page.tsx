@@ -51,7 +51,14 @@ export default function AdminLoginPage() {
     });
 
     if (!response.ok) {
-      setError(t("login.invalid"));
+      if (response.status === 429) {
+        const payload = (await response.json().catch(() => null)) as {
+          message?: string;
+        } | null;
+        setError(payload?.message ?? "Too many login attempts. Please try again later.");
+      } else {
+        setError(t("login.invalid"));
+      }
       setLoading(false);
       return;
     }
