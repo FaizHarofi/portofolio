@@ -20,7 +20,17 @@ import { TechIcon } from "@/components/TechIcon";
 import type { About } from "@/types";
 import type { AdminLanguage } from "@/types/db.types";
 import { getTechIconLabel, stackIconName, techIconKey } from "@/utils/techIcons";
-import { AlertCircle, Check, ChevronDown, Image as ImageIcon, Plus, Save, Trash2 } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ChevronDown,
+  Image as ImageIcon,
+  Plus,
+  Save,
+  Trash2,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type MouseEvent, type ReactNode, useState } from "react";
 import { MediaPicker } from "./MediaPicker";
@@ -139,6 +149,23 @@ export function AboutEditor({ initial }: AboutEditorProps) {
       technical: { ...c.technical, skills: c.technical.skills.filter((_, i) => i !== index) },
     }));
     setOpenSkills((current) => current.filter((_, i) => i !== index));
+  };
+
+  const moveSkill = (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= about.technical.skills.length) return;
+    update((c) => {
+      const next = [...c.technical.skills];
+      const [moved] = next.splice(index, 1);
+      next.splice(target, 0, moved);
+      return { ...c, technical: { ...c.technical, skills: next } };
+    });
+    setOpenSkills((current) => {
+      const next = [...current];
+      const [moved] = next.splice(index, 1);
+      next.splice(target, 0, moved);
+      return next;
+    });
   };
 
   const toggleExperience = (index: number) =>
@@ -333,14 +360,10 @@ export function AboutEditor({ initial }: AboutEditorProps) {
         );
 
       const cleanedSkills = about.technical.skills
-        .map(({ images: _legacyImages, ...skill }) => skill)
-        .filter((skill) =>
-          Boolean(
-            skill.title.trim() ||
-              toText(skill.description).trim() ||
-              (skill.tags ?? []).some((tag) => tag.name.trim() || tag.icon?.trim()),
-          ),
-        );
+        .map((skill) => ({
+          title: (skill.title || skill.tags?.[0]?.icon || skill.tags?.[0]?.name || "").trim(),
+        }))
+        .filter((skill) => Boolean(skill.title));
 
       await saveSettings({
         about: {
@@ -408,60 +431,14 @@ export function AboutEditor({ initial }: AboutEditorProps) {
         </Alert>
       )}
 
-      <div className="sa-grid-2">
-        <Card>
-          <CardHeader row>
-            <CardTitle>{t("about.toc")}</CardTitle>
-            {sectionSwitch(about.tableOfContent.display, t("about.toc"), () =>
-              update((c) => ({ ...c, tableOfContent: flip(c.tableOfContent) })),
-            )}
-          </CardHeader>
-          <CardContent>
-            <div className="sa-row-between">
-              <span className="sa-text-sm">{t("about.tocSubItems")}</span>
-              <Switch
-                checked={about.tableOfContent.subItems}
-                label={t("about.tocSubItems")}
-                onCheckedChange={(checked) =>
-                  update((c) => ({
-                    ...c,
-                    tableOfContent: { ...c.tableOfContent, subItems: checked },
-                  }))
-                }
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader row>
-            <CardTitle>{t("about.avatar")}</CardTitle>
-            {sectionSwitch(about.avatar.display, t("about.avatar"), () =>
-              update((c) => ({ ...c, avatar: flip(c.avatar) })),
-            )}
-          </CardHeader>
-          <CardContent>
-            <Field id="about-calendar-link" label={t("about.calendar")}>
-              <div className="sa-row" style={{ gap: 10 }}>
-                <Input
-                  id="about-calendar-link"
-                  compact
-                  placeholder="https://cal.com/..."
-                  value={about.calendar.link}
-                  onChange={(event) =>
-                    update((c) => ({ ...c, calendar: { ...c.calendar, link: event.target.value } }))
-                  }
-                />
-                <Switch
-                  checked={about.calendar.display}
-                  label={t("about.calendar")}
-                  onCheckedChange={() => update((c) => ({ ...c, calendar: flip(c.calendar) }))}
-                />
-              </div>
-            </Field>
-          </CardContent>
-        </Card>
-      </div>
+      <Card>
+        <CardHeader row>
+          <CardTitle>{t("about.avatar")}</CardTitle>
+          {sectionSwitch(about.avatar.display, t("about.avatar"), () =>
+            update((c) => ({ ...c, avatar: flip(c.avatar) })),
+          )}
+        </CardHeader>
+      </Card>
 
       <Card>
         <CardHeader row>
@@ -1282,6 +1259,30 @@ export function AboutEditor({ initial }: AboutEditorProps) {
                           }}
                         />
                       </button>
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        disabled={index === 0}
+                        aria-label={language === "id" ? "Geser ke atas" : "Move up"}
+                        onClick={(event: MouseEvent<HTMLButtonElement>) => {
+                          event.stopPropagation();
+                          moveSkill(index, -1);
+                        }}
+                      >
+                        <ArrowUp />
+                      </Button>
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        disabled={index === about.technical.skills.length - 1}
+                        aria-label={language === "id" ? "Geser ke bawah" : "Move down"}
+                        onClick={(event: MouseEvent<HTMLButtonElement>) => {
+                          event.stopPropagation();
+                          moveSkill(index, 1);
+                        }}
+                      >
+                        <ArrowDown />
+                      </Button>
                       <Button
                         size="icon-sm"
                         variant="ghost"

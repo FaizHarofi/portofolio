@@ -289,18 +289,6 @@ export function SettingsEditor({ initial }: SettingsEditorProps) {
                         }
                       />
                     </Field>
-                    <Field id="person-city" label={t("settings.city")}>
-                      <Input
-                        id="person-city"
-                        value={person.city ?? ""}
-                        onChange={(event) =>
-                          touch(setPerson)({ ...person, city: event.target.value })
-                        }
-                      />
-                    </Field>
-                  </div>
-
-                  <div className="sa-grid-2">
                     <Field id="person-location" label={t("settings.location")}>
                       <Input
                         id="person-location"
@@ -310,15 +298,6 @@ export function SettingsEditor({ initial }: SettingsEditorProps) {
                             ...person,
                             location: event.target.value as Person["location"],
                           })
-                        }
-                      />
-                    </Field>
-                    <Field id="person-locale" label={t("settings.locale")}>
-                      <Input
-                        id="person-locale"
-                        value={person.locale ?? ""}
-                        onChange={(event) =>
-                          touch(setPerson)({ ...person, locale: event.target.value })
                         }
                       />
                     </Field>
@@ -395,46 +374,6 @@ export function SettingsEditor({ initial }: SettingsEditorProps) {
                       onChange={(event) => touch(setFlipSentencesText)(event.target.value)}
                     />
                   </Field>
-
-                  <div
-                    className="sa-row-between"
-                    style={{
-                      padding: 12,
-                      border: "1px solid var(--sa-border)",
-                      borderRadius: "var(--sa-radius-md)",
-                    }}
-                  >
-                    <div className="sa-field" style={{ flex: 1 }}>
-                      <label htmlFor="home-badge-title" className="sa-label">
-                        {t("settings.badgeText")}
-                      </label>
-                      <Input
-                        id="home-badge-title"
-                        value={home.featured.title}
-                        onChange={(event) =>
-                          touch(setHome)({
-                            ...home,
-                            featured: { ...home.featured, title: event.target.value },
-                          })
-                        }
-                      />
-                    </div>
-                    <div className="sa-row" style={{ gap: 8, paddingTop: 20 }}>
-                      <span className="sa-text-xs sa-muted">
-                        {home.featured.display ? t("common.enabled") : t("common.disabled")}
-                      </span>
-                      <Switch
-                        checked={home.featured.display}
-                        label={t("settings.badgeText")}
-                        onCheckedChange={(checked) =>
-                          touch(setHome)({
-                            ...home,
-                            featured: { ...home.featured, display: checked },
-                          })
-                        }
-                      />
-                    </div>
-                  </div>
 
                   <div
                     className="sa-stack-sm"

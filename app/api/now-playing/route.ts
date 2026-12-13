@@ -7,7 +7,9 @@ export async function GET() {
   const data = await getSpotifyNowPlaying();
   return NextResponse.json(data, {
     headers: {
-      'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=15',
+      'Cache-Control': data.isPlaying
+        ? 'public, s-maxage=10, stale-while-revalidate=10'
+        : 'no-store',
     },
   });
 }

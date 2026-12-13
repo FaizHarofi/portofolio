@@ -1,6 +1,7 @@
 import { requireAdmin } from '@/lib/admin-api';
 import { revalidateSite } from '@/lib/revalidate';
 import {
+  diagnoseSpotifyNowPlaying,
   getSpotifyCredentials,
   readStoredSpotifyConfig,
   resolveSpotifyRedirectUri,
@@ -15,6 +16,8 @@ export async function GET(request: NextRequest) {
   const { configured } = getSpotifyCredentials();
   const stored = await readStoredSpotifyConfig();
   const redirectUri = resolveSpotifyRedirectUri(request.nextUrl.origin);
+  const wantProbe = request.nextUrl.searchParams.get('probe') === '1';
+  const diagnostic = wantProbe ? await diagnoseSpotifyNowPlaying() : undefined;
 
   return NextResponse.json({
     configured,
@@ -23,6 +26,7 @@ export async function GET(request: NextRequest) {
     connectedAt: stored?.connected_at ?? null,
     enabled: stored?.enabled !== false,
     redirectUri,
+    ...(diagnostic ? { diagnostic } : {}),
   });
 }
 
