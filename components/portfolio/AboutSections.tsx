@@ -2,7 +2,6 @@
 
 import { TechIcon } from '@/components/TechIcon';
 import { useSiteConfig } from '@/lib/providers/site-config';
-import { cn } from '@/lib/utils';
 import type { About } from '@/types';
 import { reactNodeToText } from '@/utils/reactNodeToText';
 import {
@@ -29,32 +28,51 @@ export function ExperienceSection({
   experiences: ExperienceItem[];
   title?: string;
 }) {
-  if (!experiences.length) return null;
+  const validExperiences = experiences.filter((exp) => {
+    const achievements = (exp.achievements ?? [])
+      .map((a) => reactNodeToText(a).trim())
+      .filter(Boolean);
+    return Boolean(
+      exp.company?.trim() || exp.role?.trim() || achievements.length > 0
+    );
+  });
+
+  if (!validExperiences.length) return null;
 
   return (
     <section className="space-y-4">
       <h2 className="font-medium text-lg">{title}</h2>
       <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
-        {experiences.map((exp, idx) => {
+        {validExperiences.map((exp, idx) => {
           const achievements = (exp.achievements ?? [])
             .map((a) => reactNodeToText(a).trim())
             .filter(Boolean);
-          const hasDetails =
-            achievements.length > 0 || (exp.images?.length ?? 0) > 0;
+          const hasDetails = achievements.length > 0;
 
           if (!hasDetails) {
             return (
               <div
                 key={`${exp.company}-${idx}`}
-                className="flex items-start justify-between gap-4 p-4"
+                className="flex items-center gap-3 p-4"
               >
-                <div className="space-y-0.5">
-                  <h3 className="font-medium text-foreground">{exp.company}</h3>
-                  <p className="text-muted-foreground text-sm">{exp.role}</p>
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60 text-muted-foreground">
+                  <BriefcaseIcon className="size-4" />
                 </div>
-                <span className="shrink-0 font-mono text-muted-foreground text-xs">
-                  {exp.timeframe}
-                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="font-medium text-foreground">
+                      {exp.company}
+                    </h3>
+                    {exp.timeframe && (
+                      <span className="shrink-0 font-mono text-muted-foreground text-xs">
+                        {exp.timeframe}
+                      </span>
+                    )}
+                  </div>
+                  {exp.role && (
+                    <p className="text-muted-foreground text-sm">{exp.role}</p>
+                  )}
+                </div>
               </div>
             );
           }
@@ -91,25 +109,11 @@ export function ExperienceSection({
 
                 <CollapsibleContent className="overflow-hidden duration-300 data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
                   <div className="space-y-3 border-t border-border/60 bg-muted/20 px-4 py-3.5 pl-15">
-                    {achievements.length > 0 && (
-                      <ul className="list-disc space-y-1.5 pl-4 text-muted-foreground text-sm leading-relaxed">
-                        {achievements.map((line, i) => (
-                          <li key={i}>{line}</li>
-                        ))}
-                      </ul>
-                    )}
-                    {exp.images && exp.images.length > 0 && (
-                      <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
-                        {exp.images.map((img, i) => (
-                          <img
-                            key={`${img.src}-${i}`}
-                            src={img.src}
-                            alt={img.alt}
-                            className="aspect-video w-full rounded-lg border border-border object-cover"
-                          />
-                        ))}
-                      </div>
-                    )}
+                    <ul className="list-disc space-y-1.5 pl-4 text-muted-foreground text-sm leading-relaxed">
+                      {achievements.map((line, i) => (
+                        <li key={i}>{line}</li>
+                      ))}
+                    </ul>
                   </div>
                 </CollapsibleContent>
               </div>
@@ -129,14 +133,24 @@ export function AchievementsSection({
   title?: string;
 }) {
   const { copy } = useSiteConfig();
-  if (!items.length) return null;
+  const validItems = items.filter((item) => {
+    const desc = item.description ? reactNodeToText(item.description).trim() : '';
+    const subItems = (item.items ?? []).filter((sub) => Boolean(sub.title?.trim()));
+    return Boolean(
+      item.title?.trim() || item.issuer?.trim() || desc || subItems.length > 0
+    );
+  });
+
+  if (!validItems.length) return null;
 
   return (
     <section className="space-y-4">
       <h2 className="font-medium text-lg">{title}</h2>
       <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
-        {items.map((item, idx) => {
-          const subItems = item.items ?? [];
+        {validItems.map((item, idx) => {
+          const subItems = (item.items ?? []).filter((sub) =>
+            Boolean(sub.title?.trim())
+          );
           const hasSub = subItems.length > 0;
           const desc = item.description
             ? reactNodeToText(item.description).trim()
@@ -280,16 +294,25 @@ export function TechnicalSkillsSection({
   skills: SkillItem[];
   title?: string;
 }) {
-  if (!skills.length) return null;
-
-  const iconOnlySkills = skills.filter((skill) => {
+  const validSkills = skills.filter((skill) => {
     const desc = reactNodeToText(skill.description).trim();
-    const hasTags = (skill.tags?.length ?? 0) > 0;
-    const hasImages = (skill.images?.length ?? 0) > 0;
-    return Boolean(skill.title?.trim()) && !desc && !hasTags && !hasImages;
+    const hasTags = (skill.tags ?? []).some((tag) =>
+      Boolean(tag.name?.trim() || tag.icon?.trim())
+    );
+    return Boolean(skill.title?.trim() || desc || hasTags);
   });
 
-  const groupedSkills = skills.filter((skill) => !iconOnlySkills.includes(skill));
+  if (!validSkills.length) return null;
+
+  const iconOnlySkills = validSkills.filter((skill) => {
+    const desc = reactNodeToText(skill.description).trim();
+    const hasTags = (skill.tags?.length ?? 0) > 0;
+    return Boolean(skill.title?.trim()) && !desc && !hasTags;
+  });
+
+  const groupedSkills = validSkills.filter(
+    (skill) => !iconOnlySkills.includes(skill)
+  );
 
   return (
     <section className="space-y-4">
@@ -335,26 +358,6 @@ export function TechnicalSkillsSection({
                         name={tag.icon || tag.name}
                         size={26}
                         label={tag.name}
-                      />
-                    ))}
-                  </div>
-                )}
-
-                {skill.images && skill.images.length > 0 && (
-                  <div
-                    className={cn(
-                      'grid gap-2 pt-1',
-                      skill.images.length > 1
-                        ? 'grid-cols-1 sm:grid-cols-2'
-                        : 'grid-cols-1'
-                    )}
-                  >
-                    {skill.images.map((img, i) => (
-                      <img
-                        key={`${img.src}-${i}`}
-                        src={img.src}
-                        alt={img.alt}
-                        className="aspect-video w-full rounded-lg border border-border object-cover"
                       />
                     ))}
                   </div>

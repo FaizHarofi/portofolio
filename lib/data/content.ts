@@ -95,10 +95,7 @@ export const getHome = cache(async (): Promise<Home> => {
   // only a copy of the stale seed.
   const storedText = (key: "description" | "subline"): string => {
     const value = stored?.[key];
-    const seedValue = key === "description" ? home.description : undefined;
-    return typeof value === "string" && value.trim() && value !== seedValue
-      ? singleLine(value)
-      : "";
+    return typeof value === "string" && value.trim() ? singleLine(value) : "";
   };
 
   const merged = deepMerge(home, patch);
@@ -145,9 +142,7 @@ export const getAbout = cache(async (): Promise<About> => {
   // seed's stale person, so rebuild the sentence from the stored one instead.
   const customText = (key: "title" | "description"): string => {
     const value = stored?.[key];
-    return typeof value === "string" && value.trim() && value !== about[key]
-      ? singleLine(value)
-      : "";
+    return typeof value === "string" && value.trim() ? singleLine(value) : "";
   };
   const full = getFullName(target);
   const locationCity = (p: Person): string => p.location.split("/")[1]?.replace(/_/g, " ") ?? "";
@@ -168,20 +163,14 @@ export const getAbout = cache(async (): Promise<About> => {
       .join(target.role);
   };
 
-  // The intro paragraph ships as seed JSX quoting the seed person; only a stored
-  // text the user actually rewrote is kept.
   const seedIntro = singleLine(reactNodeToText(about.intro.description));
   const storedIntro =
     isPlainObject(stored?.intro) && typeof stored.intro.description === "string"
       ? singleLine(stored.intro.description)
       : "";
-  const seedNames = [person.name, person.firstName].filter(Boolean);
   const intro =
-    storedIntro &&
-    storedIntro !== seedIntro &&
-    !seedNames.some((seedName) => storedIntro.includes(seedName))
-      ? storedIntro
-      : withPerson(seedIntro, full).split(locationCity(person)).join(locationCity(target));
+    storedIntro ||
+    withPerson(seedIntro, full).split(locationCity(person)).join(locationCity(target));
 
   const merged = deepMerge(about, patch);
 
@@ -212,9 +201,6 @@ export const getGallery = cache(async (): Promise<Gallery> => {
     ...deepMerge(gallery, patch),
     // Admin wins when the field was actually edited; the language copy is the
     // fallback so an empty field never blanks the SEO description.
-    description:
-      storedDescription && storedDescription !== gallery.description
-        ? storedDescription
-        : copy[language].galleryDescription,
+    description: storedDescription || copy[language].galleryDescription,
   };
 });

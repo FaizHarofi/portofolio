@@ -79,6 +79,10 @@ export default async function HomePage() {
     ? about.achievements?.items ?? []
     : []
   ).filter((item) => {
+    const hasContent = Boolean(
+      item.title?.trim() || (item.items ?? []).some((sub) => sub.title?.trim())
+    );
+    if (!hasContent) return false;
     if (isWithinRecentWindow(item.date, windowDays, nowMs)) return true;
     return (item.items ?? []).some((sub) =>
       isWithinRecentWindow(sub.date, windowDays, nowMs)

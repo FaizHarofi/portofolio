@@ -38,6 +38,32 @@ export default async function AboutPage() {
     ? person.location.split('/')[1]?.replace(/_/g, ' ')
     : person.location;
 
+  const validExperiences = (about.work.experiences ?? []).filter((exp) =>
+    Boolean(
+      exp.company?.trim() ||
+        exp.role?.trim() ||
+        (exp.achievements ?? []).some((a) => reactNodeToText(a).trim())
+    )
+  );
+  const validStudies = (about.studies.institutions ?? []).filter((study) =>
+    Boolean(study.name?.trim() || reactNodeToText(study.description).trim())
+  );
+  const validAchievements = (about.achievements?.items ?? []).filter((item) =>
+    Boolean(
+      item.title?.trim() ||
+        item.issuer?.trim() ||
+        (item.description && reactNodeToText(item.description).trim()) ||
+        (item.items ?? []).some((sub) => sub.title?.trim())
+    )
+  );
+  const validSkills = (about.technical.skills ?? []).filter((skill) =>
+    Boolean(
+      skill.title?.trim() ||
+        reactNodeToText(skill.description).trim() ||
+        (skill.tags ?? []).some((tag) => tag.name?.trim() || tag.icon?.trim())
+    )
+  );
+
   return (
     <>
       <Info show={['time', 'screen']} />
@@ -110,18 +136,18 @@ export default async function AboutPage() {
             </section>
           )}
 
-          {about.work.display && about.work.experiences.length > 0 && (
+          {about.work.display && validExperiences.length > 0 && (
             <ExperienceSection
-              experiences={about.work.experiences}
+              experiences={validExperiences}
               title={t.workSection}
             />
           )}
 
-          {about.studies.display && about.studies.institutions.length > 0 && (
+          {about.studies.display && validStudies.length > 0 && (
             <section className="space-y-4">
               <h2 className="font-medium text-lg">{t.studiesSection}</h2>
               <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
-                {about.studies.institutions.map((study, idx) => {
+                {validStudies.map((study, idx) => {
                   const desc = reactNodeToText(study.description).trim();
                   return (
                     <div
@@ -155,17 +181,16 @@ export default async function AboutPage() {
             </section>
           )}
 
-          {about.achievements?.display &&
-            about.achievements.items.length > 0 && (
-              <AchievementsSection
-                items={about.achievements.items}
-                title={t.achievementsSection}
-              />
-            )}
+          {about.achievements?.display && validAchievements.length > 0 && (
+            <AchievementsSection
+              items={validAchievements}
+              title={t.achievementsSection}
+            />
+          )}
 
-          {about.technical.display && about.technical.skills.length > 0 && (
+          {about.technical.display && validSkills.length > 0 && (
             <TechnicalSkillsSection
-              skills={about.technical.skills}
+              skills={validSkills}
               title={t.skillsSection}
             />
           )}
