@@ -1,5 +1,6 @@
 'use client';
 
+import { resolveAvatarUrl } from '@/lib/avatar';
 import { useSiteConfig } from '@/lib/providers/site-config';
 import { UserIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -13,13 +14,18 @@ export const ProfileImage = ({
   alt?: string;
   size?: 'sm' | 'md' | 'lg';
 }) => {
-  const { person } = useSiteConfig();
+  const { person, socials } = useSiteConfig();
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
-  const resolvedSrc = (src ?? person.avatar ?? '').trim();
+  const fullName = [person.firstName, person.lastName]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  const resolvedName = fullName || person.name;
+  const resolvedSrc = resolveAvatarUrl(src ?? person.avatar, socials);
   const showImage = Boolean(resolvedSrc) && failedSrc !== resolvedSrc;
-  const resolvedAlt = alt || `Profile of ${person.name}`;
-  const initials = person.name
+  const resolvedAlt = alt || `Profile of ${resolvedName}`;
+  const initials = resolvedName
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)

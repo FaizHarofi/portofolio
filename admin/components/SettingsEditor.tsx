@@ -37,7 +37,6 @@ import {
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MediaPicker } from "./MediaPicker";
-import { SpotifyConnectCard } from "./SpotifyConnectCard";
 
 interface SettingsEditorProps {
   initial: AdminSettingsForm;
@@ -423,8 +422,6 @@ export function SettingsEditor({ initial }: SettingsEditorProps) {
                       </Field>
                     )}
                   </div>
-
-                  <SpotifyConnectCard />
 
                   <Field
                     label={t("settings.recentWindow")}

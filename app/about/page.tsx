@@ -7,7 +7,7 @@ import {
 import { ProfileImage } from '@/components/profile-image';
 import { ScrollArea } from '@/components/scroll-area';
 import Info from '@/features/home/components/info';
-import { getAbout, getPageTitle, getPerson } from '@/lib/data/content';
+import { getAbout, getFullName, getPageTitle, getPerson } from '@/lib/data/content';
 import { getSiteLanguage } from '@/lib/data/settings';
 import { copy } from '@/resources/copy';
 import { iconLibrary } from '@/resources/icons';
@@ -33,6 +33,7 @@ export default async function AboutPage() {
   ]);
   const t = copy[language] ?? copy.en;
 
+  const fullName = getFullName(person);
   const introText = reactNodeToText(about.intro.description).trim();
   const city = person.location.includes('/')
     ? person.location.split('/')[1]?.replace(/_/g, ' ')
@@ -72,12 +73,12 @@ export default async function AboutPage() {
         <div className="layout content-wrapper relative z-10 mb-24 space-y-12">
           <header className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
             {about.avatar?.display !== false && (
-              <ProfileImage src={person.avatar} alt={person.name} size="lg" />
+              <ProfileImage src={person.avatar} alt={fullName} size="lg" />
             )}
             <div className="space-y-2">
               <div>
                 <h1 className="font-semibold text-2xl tracking-tight sm:text-3xl">
-                  {person.name}
+                  {fullName}
                 </h1>
                 <p className="text-muted-foreground text-sm">{person.role}</p>
               </div>

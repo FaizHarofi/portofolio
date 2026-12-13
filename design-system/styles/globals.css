@@ -621,37 +621,6 @@
   }
 }
 
-@keyframes now-playing-eq {
-  0%,
-  100% {
-    transform: scaleY(0.45);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-
-.now-playing-bar {
-  transform-origin: bottom;
-  animation: now-playing-eq 950ms ease-in-out infinite;
-}
-
-.now-playing-bar--2 {
-  animation-duration: 720ms;
-  animation-delay: 180ms;
-}
-
-.now-playing-bar--3 {
-  animation-duration: 860ms;
-  animation-delay: 340ms;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .now-playing-bar {
-    animation: none;
-  }
-}
-
 /* Keyframes moved from Tailwind config */
 @keyframes slideUpFade {
   0% {

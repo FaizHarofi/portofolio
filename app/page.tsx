@@ -4,11 +4,10 @@ import { ScrollArea } from '@/components/scroll-area';
 import { GitHubContribution } from '@/features/home/components/github-contribution';
 import { HomeProjects } from '@/features/home/components/home-projects';
 import Info from '@/features/home/components/info';
-import { NowPlayingPill } from '@/features/home/components/now-playing-pill';
 import { extractGitHubUsername } from '@/features/home/data/graph';
-import { getSpotifyNowPlaying } from '@/lib/spotify';
 import {
   getAbout,
+  getFullName,
   getHome,
   getPerson,
   getSocial,
@@ -38,8 +37,9 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const [person, home] = await Promise.all([getPerson(), getHome()]);
+  const displayName = person.name?.trim() || getFullName(person);
   return {
-    title: `${person.name} — MyPortofolio`,
+    title: `${displayName} — MyPortofolio`,
     description: home.description,
   };
 }
@@ -53,7 +53,6 @@ export default async function HomePage() {
     allProjects,
     allPosts,
     language,
-    nowPlaying,
   ] = await Promise.all([
     getPerson(),
     getHome(),
@@ -62,8 +61,10 @@ export default async function HomePage() {
     getPublishedPosts('project'),
     getPublishedPosts('blog'),
     getSiteLanguage(),
-    getSpotifyNowPlaying(),
   ]);
+
+  const fullName = getFullName(person);
+  const displayName = person.name?.trim() || fullName;
 
   const t = copy[language] ?? copy.en;
   const windowDays = normalizeRecentWindowDays(home.recentWindowDays);
@@ -118,19 +119,17 @@ export default async function HomePage() {
     <>
       <Info show={['time', 'screen']} />
       <ScrollArea useScrollAreaId>
-        <FloatingHeader scrollTitle={person.name} />
+        <FloatingHeader scrollTitle={displayName} />
         <div className="layout content-wrapper relative z-10 mb-24">
           <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
-            <ProfileImage src={person.avatar} alt={person.name} />
+            <ProfileImage src={person.avatar} alt={fullName} />
             <div className="space-y-1.5">
               <h1 className="font-semibold text-2xl tracking-tight sm:text-3xl">
-                {person.name}
+                {fullName}
               </h1>
               <FlipSentences sentences={flipSentences} />
             </div>
           </header>
-
-          <NowPlayingPill initialData={nowPlaying} />
 
           <section className="mt-12">
             <div className="mb-3 flex items-baseline justify-between">

@@ -91,8 +91,7 @@ export type SiteSettingsKey =
   | "gallery"
   | "about"
   | "about_flags"
-  | "media"
-  | "spotify";
+  | "media";
 
 export type SiteLanguage = "id" | "en";
 
