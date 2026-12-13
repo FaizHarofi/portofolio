@@ -4,9 +4,11 @@ import { RichContent } from '@/components/RichContent';
 import { FloatingHeader } from '@/components/navigation/floating-header';
 import { ScrollArea } from '@/components/scroll-area';
 import Info from '@/features/home/components/info';
-import { getPageTitle } from '@/lib/data/content';
+import { getFullName, getPageTitle, getPerson } from '@/lib/data/content';
 import { getPublishedPostBySlug } from '@/lib/data/posts';
 import { getSiteLanguage } from '@/lib/data/settings';
+import { JsonLd } from '@/lib/seo/json-ld';
+import { baseURL } from '@/resources';
 import { copy } from '@/resources/copy';
 import { formatDate } from '@/utils/formatDate';
 import { estimateReadingMinutes } from '@/utils/readingTime';
@@ -17,6 +19,11 @@ import type { Metadata } from 'next/types';
 
 export const dynamic = 'force-dynamic';
 
+function toAbsoluteUrl(src: string | null | undefined): string | undefined {
+  if (!src) return undefined;
+  return /^https?:\/\//i.test(src) ? src : `${baseURL}${src.startsWith('/') ? src : `/${src}`}`;
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -25,9 +32,32 @@ export async function generateMetadata({
   const { slug } = await params;
   const post = await getPublishedPostBySlug('blog', slug);
   if (!post) return {};
+
+  const title = await getPageTitle(post.title);
+  const url = `${baseURL}/blog/${post.slug}`;
+  const coverUrl = toAbsoluteUrl(post.coverImage);
+
   return {
-    title: await getPageTitle(post.title),
+    title,
     description: post.summary,
+    alternates: {
+      canonical: `/blog/${post.slug}`,
+    },
+    openGraph: {
+      title,
+      description: post.summary,
+      url,
+      type: 'article',
+      publishedTime: post.publishedAt ?? undefined,
+      modifiedTime: post.updatedAt ?? undefined,
+      ...(coverUrl ? { images: [{ url: coverUrl, alt: post.title }] } : {}),
+    },
+    twitter: {
+      card: coverUrl ? 'summary_large_image' : 'summary',
+      title,
+      description: post.summary,
+      ...(coverUrl ? { images: [coverUrl] } : {}),
+    },
   };
 }
 
@@ -37,8 +67,9 @@ export default async function BlogDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [post, language] = await Promise.all([
+  const [post, person, language] = await Promise.all([
     getPublishedPostBySlug('blog', slug),
+    getPerson(),
     getSiteLanguage(),
   ]);
 
@@ -46,9 +77,27 @@ export default async function BlogDetailPage({
 
   const t = copy[language] ?? copy.en;
   const minutes = estimateReadingMinutes(post.body);
+  const coverUrl = toAbsoluteUrl(post.coverImage);
 
   return (
     <>
+      <JsonLd
+        code={{
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: post.title,
+          description: post.summary || undefined,
+          image: coverUrl,
+          datePublished: post.publishedAt ?? undefined,
+          dateModified: post.updatedAt ?? post.publishedAt ?? undefined,
+          url: `${baseURL}/blog/${post.slug}`,
+          author: {
+            '@type': 'Person',
+            name: getFullName(person),
+            url: baseURL,
+          },
+        }}
+      />
       <ReadingProgress />
       <Info show={['time', 'screen']} />
       <ScrollArea useScrollAreaId>

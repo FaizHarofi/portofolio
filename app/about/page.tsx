@@ -7,8 +7,17 @@ import {
 import { ProfileImage } from '@/components/profile-image';
 import { ScrollArea } from '@/components/scroll-area';
 import Info from '@/features/home/components/info';
-import { getAbout, getFullName, getPageTitle, getPerson } from '@/lib/data/content';
+import { resolveAvatarUrl } from '@/lib/avatar';
+import {
+  getAbout,
+  getFullName,
+  getPageTitle,
+  getPerson,
+  getSocial,
+} from '@/lib/data/content';
 import { getSiteLanguage } from '@/lib/data/settings';
+import { JsonLd } from '@/lib/seo/json-ld';
+import { baseURL } from '@/resources';
 import { copy } from '@/resources/copy';
 import { iconLibrary } from '@/resources/icons';
 import { reactNodeToText } from '@/utils/reactNodeToText';
@@ -18,10 +27,29 @@ import type { Metadata } from 'next/types';
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [about, language] = await Promise.all([getAbout(), getSiteLanguage()]);
+  const [about, person, socials, language] = await Promise.all([
+    getAbout(),
+    getPerson(),
+    getSocial(),
+    getSiteLanguage(),
+  ]);
+  const title = await getPageTitle(copy[language].aboutTitle);
+  const avatarUrl = resolveAvatarUrl(person.avatar, socials);
   return {
-    title: await getPageTitle(copy[language].aboutTitle),
+    title,
     description: about.description,
+    alternates: {
+      canonical: '/about',
+    },
+    openGraph: {
+      title,
+      description: about.description,
+      url: `${baseURL}/about`,
+      type: 'profile',
+      ...(avatarUrl
+        ? { images: [{ url: avatarUrl, alt: getFullName(person) }] }
+        : {}),
+    },
   };
 }
 
@@ -67,6 +95,20 @@ export default async function AboutPage() {
 
   return (
     <>
+      <JsonLd
+        code={{
+          '@context': 'https://schema.org',
+          '@type': 'ProfilePage',
+          url: `${baseURL}/about`,
+          mainEntity: {
+            '@type': 'Person',
+            name: fullName,
+            jobTitle: person.role,
+            description: introText || about.description,
+            url: baseURL,
+          },
+        }}
+      />
       <Info show={['time', 'screen']} />
       <ScrollArea useScrollAreaId>
         <FloatingHeader title={t.aboutTitle} />

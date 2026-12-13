@@ -9,6 +9,7 @@ import '@/resources/rich-text.scss';
 import Navigation from '@/components/navigation';
 import { PageTransition } from '@/components/navigation/page-transition';
 import { META_THEME_COLORS } from '@/config/site';
+import { resolveAvatarUrl } from '@/lib/avatar';
 import { getFullName, getPerson, getSocial } from '@/lib/data/content';
 import { getSiteLanguage } from '@/lib/data/settings';
 import { Providers } from '@/lib/providers';
@@ -21,23 +22,42 @@ export const viewport: Viewport = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const person = await getPerson();
-  const displayName = person.name?.trim() || getFullName(person);
+  const [person, socials, language] = await Promise.all([
+    getPerson(),
+    getSocial(),
+    getSiteLanguage(),
+  ]);
+  const fullName = getFullName(person);
+  const displayName = person.name?.trim() || fullName;
+  const avatarUrl = resolveAvatarUrl(person.avatar, socials);
+  const title = `${displayName} — MyPortofolio`;
+  const description = `Portfolio website showcasing ${fullName}'s work as a ${person.role}.`;
+
   return {
     title: {
       template: `%s`,
-      default: `${displayName} — MyPortofolio`,
+      default: title,
     },
-    description: `Portfolio website showcasing ${getFullName(person)}'s work as a ${person.role}.`,
+    description,
     metadataBase: new URL(baseURL),
+    robots: {
+      index: true,
+      follow: true,
+    },
     openGraph: {
-      title: `${displayName} — MyPortofolio`,
+      title,
+      description,
       siteName: 'MyPortofolio',
       type: 'website',
+      locale: language === 'id' ? 'id_ID' : 'en_US',
       url: baseURL,
+      ...(avatarUrl ? { images: [{ url: avatarUrl, alt: fullName }] } : {}),
     },
     twitter: {
       card: 'summary_large_image',
+      title,
+      description,
+      ...(avatarUrl ? { images: [avatarUrl] } : {}),
     },
   };
 }

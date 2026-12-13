@@ -5,6 +5,7 @@ import Info from '@/features/home/components/info';
 import { getPageTitle, getWork } from '@/lib/data/content';
 import { getPublishedPosts } from '@/lib/data/posts';
 import { getSiteLanguage } from '@/lib/data/settings';
+import { baseURL } from '@/resources';
 import { copy } from '@/resources/copy';
 import { FolderKanbanIcon } from 'lucide-react';
 import type { Metadata } from 'next/types';
@@ -13,9 +14,19 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const [work, language] = await Promise.all([getWork(), getSiteLanguage()]);
+  const title = await getPageTitle(copy[language].workTitle);
   return {
-    title: await getPageTitle(copy[language].workTitle),
+    title,
     description: work.description,
+    alternates: {
+      canonical: '/project',
+    },
+    openGraph: {
+      title,
+      description: work.description,
+      url: `${baseURL}/project`,
+      type: 'website',
+    },
   };
 }
 
