@@ -7,7 +7,9 @@ type JsonLdProps = {
 export const JsonLd = ({ code }: JsonLdProps) => (
   <script
     type="application/ld+json"
-    dangerouslySetInnerHTML={{ __html: JSON.stringify(code) }}
+    dangerouslySetInnerHTML={{
+      __html: JSON.stringify(code).replace(/</g, '\\u003c'),
+    }}
   />
 );
 

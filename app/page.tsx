@@ -5,6 +5,7 @@ import { GitHubContribution } from '@/features/home/components/github-contributi
 import { HomeProjects } from '@/features/home/components/home-projects';
 import Info from '@/features/home/components/info';
 import { extractGitHubUsername } from '@/features/home/data/graph';
+import { resolveAvatarUrl } from '@/lib/avatar';
 import {
   getAbout,
   getFullName,
@@ -14,6 +15,8 @@ import {
 } from '@/lib/data/content';
 import { getPublishedPosts } from '@/lib/data/posts';
 import { getSiteLanguage } from '@/lib/data/settings';
+import { JsonLd } from '@/lib/seo/json-ld';
+import { baseURL } from '@/resources';
 import { copy } from '@/resources/copy';
 import { formatDate } from '@/utils/formatDate';
 import { reactNodeToText } from '@/utils/reactNodeToText';
@@ -36,11 +39,35 @@ import type { Metadata } from 'next/types';
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const [person, home] = await Promise.all([getPerson(), getHome()]);
-  const displayName = person.name?.trim() || getFullName(person);
+  const [person, home, socials] = await Promise.all([
+    getPerson(),
+    getHome(),
+    getSocial(),
+  ]);
+  const fullName = getFullName(person);
+  const displayName = person.name?.trim() || fullName;
+  const title = `${displayName} — MyPortofolio`;
+  const avatarUrl = resolveAvatarUrl(person.avatar, socials);
+
   return {
-    title: `${displayName} — MyPortofolio`,
+    title,
     description: home.description,
+    alternates: {
+      canonical: '/',
+    },
+    openGraph: {
+      title,
+      description: home.description,
+      url: baseURL,
+      type: 'website',
+      ...(avatarUrl ? { images: [{ url: avatarUrl, alt: fullName }] } : {}),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description: home.description,
+      ...(avatarUrl ? { images: [avatarUrl] } : {}),
+    },
   };
 }
 
@@ -115,8 +142,40 @@ export default async function HomePage() {
       )
     : null;
 
+  const avatarUrl = resolveAvatarUrl(person.avatar, socials);
+  const sameAs = Array.from(
+    new Set(
+      [...socials, ...(about.socials ?? [])]
+        .map((s) => s.link?.trim())
+        .filter((link): link is string =>
+          Boolean(link && /^https?:\/\//i.test(link))
+        )
+    )
+  );
+
   return (
     <>
+      <JsonLd
+        code={{
+          '@context': 'https://schema.org',
+          '@type': 'Person',
+          name: fullName,
+          alternateName: displayName !== fullName ? displayName : undefined,
+          jobTitle: person.role,
+          url: baseURL,
+          image: avatarUrl || undefined,
+          sameAs: sameAs.length > 0 ? sameAs : undefined,
+        }}
+      />
+      <JsonLd
+        code={{
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: `${displayName} — MyPortofolio`,
+          url: baseURL,
+          description: home.description,
+        }}
+      />
       <Info show={['time', 'screen']} />
       <ScrollArea useScrollAreaId>
         <FloatingHeader scrollTitle={displayName} />
@@ -240,7 +299,7 @@ export default async function HomePage() {
                           </h3>
                           {item.date && (
                             <span className="font-mono text-muted-foreground text-xs">
-                              {item.date}
+                              {formatDate(item.date, false)}
                             </span>
                           )}
                         </div>

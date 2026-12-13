@@ -5,6 +5,7 @@ import Info from '@/features/home/components/info';
 import { getBlog, getPageTitle } from '@/lib/data/content';
 import { getPublishedPosts } from '@/lib/data/posts';
 import { getSiteLanguage } from '@/lib/data/settings';
+import { baseURL } from '@/resources';
 import { copy } from '@/resources/copy';
 import { BookOpenIcon } from 'lucide-react';
 import type { Metadata } from 'next/types';
@@ -13,9 +14,19 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const [blog, language] = await Promise.all([getBlog(), getSiteLanguage()]);
+  const title = await getPageTitle(copy[language].navBlog);
   return {
-    title: await getPageTitle(copy[language].navBlog),
+    title,
     description: blog.description,
+    alternates: {
+      canonical: '/blog',
+    },
+    openGraph: {
+      title,
+      description: blog.description,
+      url: `${baseURL}/blog`,
+      type: 'website',
+    },
   };
 }
 

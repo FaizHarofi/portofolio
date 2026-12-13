@@ -5,9 +5,11 @@ import { TechIcon } from '@/components/TechIcon';
 import { FloatingHeader } from '@/components/navigation/floating-header';
 import { ScrollArea } from '@/components/scroll-area';
 import Info from '@/features/home/components/info';
-import { getPageTitle } from '@/lib/data/content';
+import { getFullName, getPageTitle, getPerson } from '@/lib/data/content';
 import { getPublishedPostBySlug } from '@/lib/data/posts';
 import { getSiteLanguage } from '@/lib/data/settings';
+import { JsonLd } from '@/lib/seo/json-ld';
+import { baseURL } from '@/resources';
 import { copy } from '@/resources/copy';
 import { formatDate } from '@/utils/formatDate';
 import { getTechIconLabel, parseTechList } from '@/utils/techIcons';
@@ -18,6 +20,11 @@ import type { Metadata } from 'next/types';
 
 export const dynamic = 'force-dynamic';
 
+function toAbsoluteUrl(src: string | null | undefined): string | undefined {
+  if (!src) return undefined;
+  return /^https?:\/\//i.test(src) ? src : `${baseURL}${src.startsWith('/') ? src : `/${src}`}`;
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -26,9 +33,32 @@ export async function generateMetadata({
   const { slug } = await params;
   const project = await getPublishedPostBySlug('project', slug);
   if (!project) return {};
+
+  const title = await getPageTitle(project.title);
+  const url = `${baseURL}/project/${project.slug}`;
+  const coverUrl = toAbsoluteUrl(project.coverImage);
+
   return {
-    title: await getPageTitle(project.title),
+    title,
     description: project.summary,
+    alternates: {
+      canonical: `/project/${project.slug}`,
+    },
+    openGraph: {
+      title,
+      description: project.summary,
+      url,
+      type: 'article',
+      publishedTime: project.publishedAt ?? undefined,
+      modifiedTime: project.updatedAt ?? undefined,
+      ...(coverUrl ? { images: [{ url: coverUrl, alt: project.title }] } : {}),
+    },
+    twitter: {
+      card: coverUrl ? 'summary_large_image' : 'summary',
+      title,
+      description: project.summary,
+      ...(coverUrl ? { images: [coverUrl] } : {}),
+    },
   };
 }
 
@@ -38,14 +68,16 @@ export default async function ProjectDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [project, language] = await Promise.all([
+  const [project, person, language] = await Promise.all([
     getPublishedPostBySlug('project', slug),
+    getPerson(),
     getSiteLanguage(),
   ]);
 
   if (!project) notFound();
 
   const t = copy[language] ?? copy.en;
+  const coverUrl = toAbsoluteUrl(project.coverImage);
   const techs = Array.from(
     new Set(parseTechList(project.tag).map((raw) => getTechIconLabel(raw)))
   );
@@ -62,6 +94,23 @@ export default async function ProjectDetailPage({
 
   return (
     <>
+      <JsonLd
+        code={{
+          '@context': 'https://schema.org',
+          '@type': 'CreativeWork',
+          name: project.title,
+          description: project.summary || undefined,
+          image: coverUrl,
+          datePublished: project.publishedAt ?? undefined,
+          dateModified: project.updatedAt ?? project.publishedAt ?? undefined,
+          url: `${baseURL}/project/${project.slug}`,
+          author: {
+            '@type': 'Person',
+            name: getFullName(person),
+            url: baseURL,
+          },
+        }}
+      />
       <ReadingProgress />
       <Info show={['time', 'screen']} />
       <ScrollArea useScrollAreaId>

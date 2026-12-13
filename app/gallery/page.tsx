@@ -4,6 +4,7 @@ import { ScrollArea } from '@/components/scroll-area';
 import Info from '@/features/home/components/info';
 import { getGallery, getPageTitle } from '@/lib/data/content';
 import { getSiteLanguage } from '@/lib/data/settings';
+import { baseURL } from '@/resources';
 import { copy } from '@/resources/copy';
 import { ImagesIcon } from 'lucide-react';
 import type { Metadata } from 'next/types';
@@ -15,9 +16,19 @@ export async function generateMetadata(): Promise<Metadata> {
     getGallery(),
     getSiteLanguage(),
   ]);
+  const title = await getPageTitle(copy[language].navGallery);
   return {
-    title: await getPageTitle(copy[language].navGallery),
+    title,
     description: gallery.description,
+    alternates: {
+      canonical: '/gallery',
+    },
+    openGraph: {
+      title,
+      description: gallery.description,
+      url: `${baseURL}/gallery`,
+      type: 'website',
+    },
   };
 }
 
