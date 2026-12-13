@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { AUTH_COOKIE, verifyAuthToken } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/service";
-import { getSupabaseStatus } from "@/lib/supabase/status";
+import { isSupabaseEnabled } from "@/lib/supabase/config";
 import type { PostRow, PostStatus, PostType } from "@/types/db.types";
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -74,8 +74,7 @@ export async function requireAdmin(): Promise<AdminGuard> {
     return { error: NextResponse.json({ error: "unauthorized" }, { status: 401 }) };
   }
 
-  const status = await getSupabaseStatus();
-  if (!status.usable) return { mode: "local" };
+  if (!isSupabaseEnabled) return { mode: "local" };
 
   return { mode: "supabase", supabase: createServiceClient() };
 }

@@ -7,8 +7,9 @@ import { SetupNotice } from "@/admin/components/SetupNotice";
 import { buildPublicationTrend } from "@/admin/trends";
 import { getAbout, getGallery, getSocial } from "@/lib/data/content";
 import { listLocalPosts } from "@/lib/server/local-posts";
+import { isSupabaseEnabled } from "@/lib/supabase/config";
 import { createServiceClient } from "@/lib/supabase/service";
-import { withSupabaseFallback } from "@/lib/supabase/status";
+import { querySupabaseStrict } from "@/lib/supabase/status";
 import type { PostRow } from "@/types/db.types";
 
 type RecentPost = Pick<PostRow, "id" | "title" | "slug" | "status" | "type" | "updated_at">;
@@ -73,8 +74,12 @@ async function localDashboard() {
 }
 
 export default async function AdminDashboard() {
+  if (!isSupabaseEnabled) {
+    return localDashboard();
+  }
+
   try {
-    return await withSupabaseFallback(async () => {
+    return await querySupabaseStrict(async () => {
       const supabase = createServiceClient();
 
       const [postList, overview] = await Promise.all([
@@ -98,7 +103,7 @@ export default async function AdminDashboard() {
           trend={buildPublicationTrend(rows)}
         />
       );
-    }, localDashboard);
+    });
   } catch (error) {
     console.error("[dashboard]", error);
     return <SetupNotice />;

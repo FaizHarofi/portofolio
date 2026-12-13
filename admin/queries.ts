@@ -1,5 +1,6 @@
-import { withSupabaseFallback } from "@/lib/supabase/status";
+import { isSupabaseEnabled } from "@/lib/supabase/config";
 import { createServiceClient } from "@/lib/supabase/service";
+import { querySupabaseStrict } from "@/lib/supabase/status";
 import { readLocalSettings } from "@/lib/server/local-settings";
 import { getLocalPost, listLocalPosts } from "@/lib/server/local-posts";
 import type { PostRow, PostType, SiteSettingsKey } from "@/types/db.types";
@@ -28,47 +29,44 @@ function localList(type: PostType): AdminPostListItem[] {
 }
 
 export async function listAdminPosts(type: PostType): Promise<AdminPostListItem[]> {
-  return withSupabaseFallback(
-    async () => {
-      const { data, error } = await createServiceClient()
-        .from("posts")
-        .select("id, slug, title, status, type, published_at, updated_at")
-        .eq("type", type)
-        .order("updated_at", { ascending: false });
+  if (!isSupabaseEnabled) return localList(type);
 
-      if (error) throw error;
-      return (data ?? []) as AdminPostListItem[];
-    },
-    () => localList(type),
-  );
+  return querySupabaseStrict(async () => {
+    const { data, error } = await createServiceClient()
+      .from("posts")
+      .select("id, slug, title, status, type, published_at, updated_at")
+      .eq("type", type)
+      .order("updated_at", { ascending: false });
+
+    if (error) throw error;
+    return (data ?? []) as AdminPostListItem[];
+  });
 }
 
 export async function getAdminPost(id: string): Promise<PostRow | null> {
-  return withSupabaseFallback(
-    async () => {
-      const { data, error } = await createServiceClient()
-        .from("posts")
-        .select("*")
-        .eq("id", id)
-        .maybeSingle();
+  if (!isSupabaseEnabled) return getLocalPost(id);
 
-      if (error) throw error;
-      return (data as PostRow | null) ?? null;
-    },
-    () => getLocalPost(id),
-  );
+  return querySupabaseStrict(async () => {
+    const { data, error } = await createServiceClient()
+      .from("posts")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (error) throw error;
+    return (data as PostRow | null) ?? null;
+  });
 }
 
 export async function getAdminSettings(): Promise<Partial<Record<SiteSettingsKey, unknown>>> {
-  return withSupabaseFallback(
-    async () => {
-      const { data, error } = await createServiceClient()
-        .from("site_settings")
-        .select("key, value");
+  if (!isSupabaseEnabled) {
+    return readLocalSettings() as Partial<Record<SiteSettingsKey, unknown>>;
+  }
 
-      if (error) throw error;
-      return Object.fromEntries((data ?? []).map((row) => [row.key, row.value]));
-    },
-    () => readLocalSettings() as Partial<Record<SiteSettingsKey, unknown>>,
-  );
+  return querySupabaseStrict(async () => {
+    const { data, error } = await createServiceClient().from("site_settings").select("key, value");
+
+    if (error) throw error;
+    return Object.fromEntries((data ?? []).map((row) => [row.key, row.value]));
+  });
 }

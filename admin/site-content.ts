@@ -53,14 +53,14 @@ export interface AdminSettingsForm {
 }
 
 export const getAdminAboutForm = cache(async (): Promise<About> => {
-  // Exactly what the public page renders (stale seed copies replaced with the
-  // stored person), flattened to editable text.
+  // Ensure Supabase is reachable before hydrating the editor so a transient
+  // outage can never populate the form with empty seed data.
+  await getAdminSettings();
   return toJsonSafe(await getAbout());
 });
 
 export const getAdminGalleryForm = cache(async (): Promise<Gallery> => {
-  // Exactly what the public page renders (admin value or language copy fallback),
-  // flattened to editable text.
+  await getAdminSettings();
   return toJsonSafe(await getGallery());
 });
 

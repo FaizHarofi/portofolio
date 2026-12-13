@@ -111,8 +111,7 @@ export async function writeStoredSpotifyConfig(
     .upsert({ key: 'spotify', value: payload }, { onConflict: 'key' });
 
   if (error) {
-    // Fallback to local if Supabase write fails
-    writeLocalSettings({ spotify: payload });
+    throw new Error(`spotify-save-failed:${error.message}`);
   }
 }
 

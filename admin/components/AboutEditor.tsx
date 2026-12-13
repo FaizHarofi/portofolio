@@ -305,16 +305,62 @@ export function AboutEditor({ initial }: AboutEditorProps) {
     setError(null);
 
     try {
+      const cleanedExperiences = about.work.experiences
+        .map(({ images: _legacyImages, ...item }) => ({
+          ...item,
+          achievements: item.achievements.filter((entry) => toText(entry).trim().length > 0),
+        }))
+        .filter((item) =>
+          Boolean(item.company.trim() || item.role.trim() || item.achievements.length > 0),
+        );
+
+      const cleanedStudies = about.studies.institutions.filter((item) =>
+        Boolean(item.name.trim() || toText(item.description).trim()),
+      );
+
+      const cleanedAchievements = (about.achievements?.items ?? [])
+        .map((item) => ({
+          ...item,
+          items: (item.items ?? []).filter((sub) => Boolean(sub.title.trim())),
+        }))
+        .filter((item) =>
+          Boolean(
+            item.title.trim() ||
+              item.issuer?.trim() ||
+              item.description?.trim() ||
+              item.items.length > 0,
+          ),
+        );
+
+      const cleanedSkills = about.technical.skills
+        .map(({ images: _legacyImages, ...skill }) => skill)
+        .filter((skill) =>
+          Boolean(
+            skill.title.trim() ||
+              toText(skill.description).trim() ||
+              (skill.tags ?? []).some((tag) => tag.name.trim() || tag.icon?.trim()),
+          ),
+        );
+
       await saveSettings({
         about: {
           ...about,
           socials: toSocial(socialLinks),
           work: {
             ...about.work,
-            experiences: about.work.experiences.map((item) => ({
-              ...item,
-              achievements: item.achievements.filter((entry) => toText(entry).trim().length > 0),
-            })),
+            experiences: cleanedExperiences,
+          },
+          studies: {
+            ...about.studies,
+            institutions: cleanedStudies,
+          },
+          achievements: {
+            ...achievementsSection,
+            items: cleanedAchievements,
+          },
+          technical: {
+            ...about.technical,
+            skills: cleanedSkills,
           },
         },
       });
