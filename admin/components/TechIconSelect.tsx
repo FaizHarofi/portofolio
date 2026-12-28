@@ -12,7 +12,11 @@ import {
   stackIconName,
   techIconKey,
 } from "@/utils/techIcons";
-import * as Popover from "@radix-ui/react-popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@repo/design-system/components/ui/popover";
 import { Check, ChevronsUpDown, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -136,7 +140,7 @@ export function TechIconSelect({
     lang === "id" ? "Teknologi tidak ditemukan." : "No technology found.";
 
   return (
-    <Popover.Root
+    <Popover
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
@@ -146,7 +150,7 @@ export function TechIconSelect({
         }
       }}
     >
-      <Popover.Trigger asChild>
+      <PopoverTrigger asChild>
         <button
           id={id}
           type="button"
@@ -180,15 +184,14 @@ export function TechIconSelect({
             <ChevronsUpDown size={14} className="sa-tech-chevron" />
           </span>
         </button>
-      </Popover.Trigger>
+      </PopoverTrigger>
 
-      <Popover.Portal>
-        <Popover.Content
-          align="start"
-          sideOffset={6}
-          className="sa-tech-popover"
-          onOpenAutoFocus={(event) => event.preventDefault()}
-        >
+      <PopoverContent
+        align="start"
+        sideOffset={6}
+        className="sa-tech-popover w-auto p-0"
+        onOpenAutoFocus={(event) => event.preventDefault()}
+      >
           <div className="sa-tech-search">
             <Search size={14} className="sa-tech-search-icon" />
             <input
@@ -254,9 +257,8 @@ export function TechIconSelect({
               ))
             )}
           </div>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+        </PopoverContent>
+    </Popover>
   );
 }
 
@@ -316,7 +318,7 @@ export function TechStackMultiSelect({
     lang === "id" ? `Tambah "${query.trim()}"` : `Add "${query.trim()}"`;
 
   return (
-    <Popover.Root
+    <Popover
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
@@ -326,7 +328,7 @@ export function TechStackMultiSelect({
         }
       }}
     >
-      <Popover.Trigger asChild>
+      <PopoverTrigger asChild>
         <div
           id={id}
           role="button"
@@ -366,15 +368,14 @@ export function TechStackMultiSelect({
           </span>
           <ChevronsUpDown size={14} className="sa-tech-chevron" />
         </div>
-      </Popover.Trigger>
+      </PopoverTrigger>
 
-      <Popover.Portal>
-        <Popover.Content
-          align="start"
-          sideOffset={6}
-          className="sa-tech-popover"
-          onOpenAutoFocus={(event) => event.preventDefault()}
-        >
+      <PopoverContent
+        align="start"
+        sideOffset={6}
+        className="sa-tech-popover w-auto p-0"
+        onOpenAutoFocus={(event) => event.preventDefault()}
+      >
           <div className="sa-tech-search">
             <Search size={14} className="sa-tech-search-icon" />
             <input
@@ -453,8 +454,7 @@ export function TechStackMultiSelect({
               ))
             )}
           </div>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+        </PopoverContent>
+    </Popover>
   );
 }

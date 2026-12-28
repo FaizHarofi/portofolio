@@ -270,3 +270,4 @@ packages/database/generated
 .bucharitesh
 .portofolio-*.json
 .portofolio-*.json.bak
+.vscode
