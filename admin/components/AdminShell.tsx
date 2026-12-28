@@ -2,12 +2,57 @@
 
 import { useI18n } from "@/admin/I18nProvider";
 import type { TranslationKey } from "@/admin/i18n";
-import { Avatar, Button, Dialog, Dropdown, Input, Separator } from "@/admin/ui";
-import classNames from "classnames";
+import ModeToggle from "@/components/navigation/dock/mode-toggle";
 import {
-  AlertTriangle,
-  Check,
-  ChevronRight,
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@repo/design-system/components/ui/avatar";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@repo/design-system/components/ui/breadcrumb";
+import { Button } from "@repo/design-system/components/ui/button";
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@repo/design-system/components/ui/command";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@repo/design-system/components/ui/dropdown-menu";
+import { Separator } from "@repo/design-system/components/ui/separator";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarTrigger,
+  useSidebar,
+} from "@repo/design-system/components/ui/sidebar";
+import {
   Command as CommandIcon,
   ExternalLink,
   FilePlus2,
@@ -18,19 +63,12 @@ import {
   Images,
   LayoutDashboard,
   LogOut,
-  Menu,
-  Monitor,
-  Moon,
-  PanelLeft,
   Search,
   Settings,
   Share2,
-  Sun,
   User,
-  X,
 } from "lucide-react";
 import Link from "next/link";
-import { useTheme } from "next-themes";
 import { usePathname, useRouter } from "next/navigation";
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
@@ -83,8 +121,6 @@ const ROUTE_LABELS: Array<{ prefix: string; label: TranslationKey; exact?: boole
   { prefix: "/admin/settings", label: "nav.settings" },
 ];
 
-type ThemeMode = "light" | "dark" | "system";
-
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "AD";
@@ -92,20 +128,116 @@ function initialsOf(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function applyTheme(mode: ThemeMode, setTheme?: (theme: string) => void) {
-  try {
-    setTheme?.(mode);
-    localStorage.setItem("data-theme", mode);
-    const resolved =
-      mode === "system"
-        ? window.matchMedia("(prefers-color-scheme: dark)").matches
-          ? "dark"
-          : "light"
-        : mode;
-    document.documentElement.setAttribute("data-theme", resolved);
-  } catch {
-    // ignore storage failures
-  }
+function AdminSidebar({
+  profile,
+  initials,
+  onLogout,
+}: {
+  profile: AdminUser;
+  initials: string;
+  onLogout: () => void;
+}) {
+  const pathname = usePathname() ?? "";
+  const { t } = useI18n();
+  const { isMobile, setOpenMobile } = useSidebar();
+
+  const closeMobile = () => {
+    if (isMobile) setOpenMobile(false);
+  };
+
+  const isActive = (item: NavItem) =>
+    item.exact
+      ? pathname === item.href
+      : pathname === item.href || pathname.startsWith(`${item.href}/`);
+
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" asChild tooltip="Portofolio Admin CMS">
+              <Link href="/admin" onClick={closeMobile}>
+                <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
+                  <CommandIcon className="size-4" />
+                </div>
+                <div className="grid flex-1 text-left text-sm leading-tight">
+                  <span className="truncate font-semibold">Portofolio</span>
+                  <span className="text-muted-foreground truncate text-xs">Admin CMS</span>
+                </div>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+
+      <SidebarContent>
+        {NAV_GROUPS.map((group) => (
+          <SidebarGroup key={group.title}>
+            <SidebarGroupLabel>{t(group.title)}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {group.items.map((item) => {
+                  const IconComp = item.icon;
+                  const active = isActive(item);
+                  return (
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={active}
+                        tooltip={t(item.label)}
+                      >
+                        <Link href={item.href} onClick={closeMobile}>
+                          <IconComp />
+                          <span>{t(item.label)}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
+      </SidebarContent>
+
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip={t("nav.viewSite")}>
+              <Link href="/" onClick={closeMobile}>
+                <ExternalLink />
+                <span>{t("nav.viewSite")}</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton tooltip={t("nav.logout")} onClick={onLogout}>
+              <LogOut />
+              <span>{t("nav.logout")}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" asChild tooltip={profile.name}>
+              <Link href="/admin/settings" onClick={closeMobile}>
+                <Avatar className="size-8 rounded-lg">
+                  {profile.avatar && <AvatarImage src={profile.avatar} alt={profile.name} />}
+                  <AvatarFallback className="rounded-lg text-xs">{initials}</AvatarFallback>
+                </Avatar>
+                <div className="grid flex-1 text-left text-sm leading-tight">
+                  <span className="truncate font-medium">{profile.name}</span>
+                  <span className="text-muted-foreground truncate text-xs">
+                    {profile.email}
+                  </span>
+                </div>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+
+      <SidebarRail />
+    </Sidebar>
+  );
 }
 
 export function AdminShell({
@@ -118,32 +250,16 @@ export function AdminShell({
   const router = useRouter();
   const pathname = usePathname() ?? "";
   const { t } = useI18n();
-  const { theme: nextTheme, setTheme: setNextTheme } = useTheme();
 
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
-  const [commandQuery, setCommandQuery] = useState("");
-  const [themeOpen, setThemeOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [themeMode, setThemeMode] = useState<ThemeMode>("system");
 
   const profile: AdminUser = user ?? { name: "Admin", email: "admin@portfolio" };
   const initials = useMemo(() => initialsOf(profile.name), [profile.name]);
 
   useEffect(() => {
     try {
-      const savedSidebar = localStorage.getItem("sa-sidebar-collapsed");
-      if (savedSidebar === "true") setCollapsed(true);
-
-      if (nextTheme === "light" || nextTheme === "dark" || nextTheme === "system") {
-        setThemeMode(nextTheme);
-      } else {
-        const savedTheme = localStorage.getItem("data-theme");
-        if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system") {
-          setThemeMode(savedTheme);
-        }
-      }
+      document.documentElement.removeAttribute("data-theme");
+      localStorage.removeItem("data-theme");
     } catch {
       // ignore
     }
@@ -159,29 +275,6 @@ export function AdminShell({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
-
-  const toggleSidebar = () => {
-    setCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("sa-sidebar-collapsed", String(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  };
-
-  const selectTheme = (next: ThemeMode) => {
-    setThemeMode(next);
-    applyTheme(next, setNextTheme);
-    setThemeOpen(false);
-  };
-
-  const isActive = (item: NavItem) =>
-    item.exact
-      ? pathname === item.href
-      : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
   const breadcrumb = useMemo(() => {
     const matched = ROUTE_LABELS.find((route) =>
@@ -200,15 +293,13 @@ export function AdminShell({
   }, [pathname, t]);
 
   const handleLogout = async () => {
-    setProfileOpen(false);
-    setMobileOpen(false);
     await fetch("/api/logout", { method: "POST" });
     router.replace("/admin/login");
     router.refresh();
   };
 
-  const commandItems = useMemo(() => {
-    const items = [
+  const commandItems = useMemo(
+    () => [
       ...NAV_GROUPS.flatMap((group) =>
         group.items.map((item) => ({
           id: item.href,
@@ -235,324 +326,171 @@ export function AdminShell({
         icon: ExternalLink,
         run: () => router.push("/"),
       },
-    ];
-
-    const q = commandQuery.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter((item) => item.label.toLowerCase().includes(q));
-  }, [commandQuery, router, t]);
-
-  const renderSidebarInner = (isCollapsed: boolean, onNavigate?: () => void) => (
-    <>
-      <Link href="/admin" className="sa-sidebar-brand" onClick={onNavigate}>
-        <span className="sa-brand-mark">
-          <CommandIcon size={16} />
-        </span>
-        {!isCollapsed && (
-          <span className="sa-brand-text">
-            <span className="sa-brand-name">Portofolio</span>
-            <span className="sa-brand-sub">Admin CMS</span>
-          </span>
-        )}
-      </Link>
-
-      <div className="sa-sidebar-content">
-        {NAV_GROUPS.map((group) => (
-          <div key={group.title} className="sa-nav-group">
-            {!isCollapsed && <span className="sa-nav-group-label">{t(group.title)}</span>}
-            {group.items.map((item) => {
-              const IconComp = item.icon;
-              const active = isActive(item);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  title={isCollapsed ? t(item.label) : undefined}
-                  className={classNames("sa-nav-item", active && "sa-nav-item--active")}
-                  onClick={onNavigate}
-                >
-                  <IconComp />
-                  {!isCollapsed && <span>{t(item.label)}</span>}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-
-      <div className="sa-sidebar-footer">
-        <Link
-          href="/"
-          title={isCollapsed ? t("nav.viewSite") : undefined}
-          className="sa-nav-item"
-          onClick={onNavigate}
-        >
-          <ExternalLink />
-          {!isCollapsed && <span>{t("nav.viewSite")}</span>}
-        </Link>
-        <button
-          type="button"
-          title={isCollapsed ? t("nav.logout") : undefined}
-          className="sa-nav-item"
-          onClick={handleLogout}
-        >
-          <LogOut />
-          {!isCollapsed && <span>{t("nav.logout")}</span>}
-        </button>
-
-        {!isCollapsed && (
-          <div className="sa-user-tile" style={{ marginTop: 4 }}>
-            <Avatar src={profile.avatar} alt={profile.name} fallback={initials} size="sm" />
-            <div className="sa-brand-text">
-              <span className="sa-brand-name" style={{ fontSize: 13 }}>
-                {profile.name}
-              </span>
-              <span className="sa-brand-sub">{profile.email}</span>
-            </div>
-          </div>
-        )}
-      </div>
-    </>
+    ],
+    [router, t],
   );
 
   return (
-    <div className="sa-shell">
-      <aside className={classNames("sa-sidebar", collapsed && "sa-sidebar--collapsed")}>
-        {renderSidebarInner(collapsed)}
-      </aside>
+    <SidebarProvider>
+      <AdminSidebar profile={profile} initials={initials} onLogout={handleLogout} />
 
-      {mobileOpen && (
-        <div
-          className="sa-sheet-backdrop"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setMobileOpen(false);
-          }}
-        >
-          <div className="sa-sheet">
-            <div className="sa-row-between" style={{ marginBottom: 6 }}>
-              <span className="sa-text-xs sa-muted" style={{ paddingLeft: 8, fontWeight: 600 }}>
-                Menu
-              </span>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Close navigation"
-                onClick={() => setMobileOpen(false)}
-              >
-                <X />
-              </Button>
-            </div>
-            {renderSidebarInner(false, () => setMobileOpen(false))}
-          </div>
-        </div>
-      )}
+      <SidebarInset>
+        <header className="bg-background/95 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b px-4 backdrop-blur">
+          <SidebarTrigger className="-ml-1" />
+          <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
 
-      <div className="sa-inset">
-        <header className="sa-header">
-          <Button
-            variant="outline"
-            size="icon"
-            className="sa-desktop-only"
-            aria-label="Toggle sidebar"
-            onClick={toggleSidebar}
-          >
-            <PanelLeft />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            className="sa-mobile-only"
-            aria-label="Open navigation menu"
-            onClick={() => setMobileOpen(true)}
-          >
-            <Menu />
-          </Button>
-
-          <Separator orientation="vertical" />
-
-          <nav className="sa-breadcrumb" aria-label="Breadcrumb">
-            <Link href="/admin" className="sa-breadcrumb-link">
-              {t("nav.dashboard")}
-            </Link>
-            {breadcrumb.section && breadcrumb.section.href !== "/admin" && (
-              <>
-                <ChevronRight size={14} className="sa-muted" style={{ flexShrink: 0 }} />
-                {breadcrumb.sub ? (
-                  <Link href={breadcrumb.section.href} className="sa-breadcrumb-link">
-                    {breadcrumb.section.label}
-                  </Link>
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                {breadcrumb.section && breadcrumb.section.href !== "/admin" ? (
+                  <BreadcrumbLink asChild>
+                    <Link href="/admin">{t("nav.dashboard")}</Link>
+                  </BreadcrumbLink>
                 ) : (
-                  <span className="sa-breadcrumb-current">{breadcrumb.section.label}</span>
+                  <BreadcrumbPage>{t("nav.dashboard")}</BreadcrumbPage>
                 )}
-              </>
-            )}
-            {breadcrumb.sub && (
-              <>
-                <ChevronRight size={14} className="sa-muted" style={{ flexShrink: 0 }} />
-                <span className="sa-breadcrumb-current">{breadcrumb.sub}</span>
-              </>
-            )}
-          </nav>
+              </BreadcrumbItem>
+              {breadcrumb.section && breadcrumb.section.href !== "/admin" && (
+                <>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    {breadcrumb.sub ? (
+                      <BreadcrumbLink asChild>
+                        <Link href={breadcrumb.section.href}>{breadcrumb.section.label}</Link>
+                      </BreadcrumbLink>
+                    ) : (
+                      <BreadcrumbPage>{breadcrumb.section.label}</BreadcrumbPage>
+                    )}
+                  </BreadcrumbItem>
+                </>
+              )}
+              {breadcrumb.sub && (
+                <>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbPage>{breadcrumb.sub}</BreadcrumbPage>
+                  </BreadcrumbItem>
+                </>
+              )}
+            </BreadcrumbList>
+          </Breadcrumb>
 
-          <div className="sa-header-actions">
-            <button
-              type="button"
-              className="sa-search-trigger"
-              onClick={() => {
-                setCommandQuery("");
-                setCommandOpen(true);
-              }}
+          <div className="ml-auto flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-muted-foreground h-8 gap-2 rounded-md px-2.5 font-normal"
+              onClick={() => setCommandOpen(true)}
             >
-              <span className="sa-row" style={{ gap: 7 }}>
-                <Search size={14} />
-                <span className="sa-desktop-only">{t("common.search")}</span>
-              </span>
-              <kbd className="sa-kbd sa-desktop-only">Ctrl K</kbd>
-            </button>
+              <Search className="size-3.5" />
+              <span className="hidden sm:inline">{t("common.search")}</span>
+              <kbd className="bg-muted text-muted-foreground pointer-events-none hidden h-5 items-center gap-1 rounded border px-1.5 font-mono text-[10px] font-medium select-none sm:inline-flex">
+                Ctrl K
+              </kbd>
+            </Button>
 
-            <Dropdown
-              open={themeOpen}
-              onOpenChange={setThemeOpen}
-              trigger={
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8 rounded-md p-0"
+              aria-label="Toggle theme"
+              asChild
+            >
+              <div
+                role="button"
+                tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    (event.currentTarget.firstElementChild as HTMLElement | null)?.click();
+                  }
+                }}
+              >
+                <ModeToggle />
+              </div>
+            </Button>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Toggle theme"
-                  onClick={() => setThemeOpen((prev) => !prev)}
-                >
-                  {themeMode === "light" ? (
-                    <Sun />
-                  ) : themeMode === "dark" ? (
-                    <Moon />
-                  ) : (
-                    <Monitor />
-                  )}
-                </Button>
-              }
-            >
-              <button
-                type="button"
-                className="sa-dropdown-item"
-                onClick={() => selectTheme("light")}
-              >
-                <Sun />
-                <span style={{ flex: 1 }}>Light</span>
-                {themeMode === "light" && <Check size={14} />}
-              </button>
-              <button
-                type="button"
-                className="sa-dropdown-item"
-                onClick={() => selectTheme("dark")}
-              >
-                <Moon />
-                <span style={{ flex: 1 }}>Dark</span>
-                {themeMode === "dark" && <Check size={14} />}
-              </button>
-              <button
-                type="button"
-                className="sa-dropdown-item"
-                onClick={() => selectTheme("system")}
-              >
-                <Monitor />
-                <span style={{ flex: 1 }}>System</span>
-                {themeMode === "system" && <Check size={14} />}
-              </button>
-            </Dropdown>
-
-            <Dropdown
-              open={profileOpen}
-              onOpenChange={setProfileOpen}
-              trigger={
-                <button
-                  type="button"
+                  className="size-8 rounded-full"
                   aria-label="Account menu"
-                  style={{ border: "none", background: "transparent", padding: 0 }}
-                  onClick={() => setProfileOpen((prev) => !prev)}
                 >
-                  <Avatar src={profile.avatar} alt={profile.name} fallback={initials} size="sm" />
-                </button>
-              }
-            >
-              <div className="sa-dropdown-label">
-                <div className="sa-truncate">{profile.name}</div>
-                <div className="sa-text-xs sa-muted sa-truncate" style={{ fontWeight: 400 }}>
-                  {profile.email}
-                </div>
-              </div>
-              <Separator />
-              <Link
-                href="/admin/settings"
-                className="sa-dropdown-item"
-                onClick={() => setProfileOpen(false)}
-              >
-                <Settings />
-                <span>{t("nav.settings")}</span>
-              </Link>
-              <Link
-                href="/"
-                className="sa-dropdown-item"
-                onClick={() => setProfileOpen(false)}
-              >
-                <ExternalLink />
-                <span>{t("nav.viewSite")}</span>
-              </Link>
-              <Separator />
-              <button
-                type="button"
-                className="sa-dropdown-item sa-dropdown-item--danger"
-                onClick={handleLogout}
-              >
-                <LogOut />
-                <span>{t("nav.logout")}</span>
-              </button>
-            </Dropdown>
+                  <Avatar className="size-8">
+                    {profile.avatar && <AvatarImage src={profile.avatar} alt={profile.name} />}
+                    <AvatarFallback className="text-xs">{initials}</AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel className="font-normal">
+                  <div className="flex flex-col gap-0.5">
+                    <p className="truncate text-sm font-medium">{profile.name}</p>
+                    <p className="text-muted-foreground truncate text-xs">{profile.email}</p>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin/settings">
+                      <Settings />
+                      <span>{t("nav.settings")}</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/">
+                      <ExternalLink />
+                      <span>{t("nav.viewSite")}</span>
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className="text-destructive focus:text-destructive"
+                  onClick={handleLogout}
+                >
+                  <LogOut />
+                  <span>{t("nav.logout")}</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 
-        <main className="sa-main">{children}</main>
-      </div>
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 p-4 md:p-6">
+          {children}
+        </main>
+      </SidebarInset>
 
-      <Dialog
+      <CommandDialog
         open={commandOpen}
-        onClose={() => setCommandOpen(false)}
+        onOpenChange={setCommandOpen}
         title={t("common.search")}
       >
-        <div className="sa-stack-sm">
-          <Input
-            autoFocus
-            placeholder={t("table.searchPlaceholder")}
-            prefixIcon={<Search />}
-            value={commandQuery}
-            onChange={(event) => setCommandQuery(event.target.value)}
-          />
-          <div className="sa-stack-xs" style={{ marginTop: 4 }}>
-            {commandItems.length === 0 ? (
-              <div className="sa-text-sm sa-muted" style={{ padding: "18px 8px", textAlign: "center" }}>
-                <AlertTriangle size={16} style={{ verticalAlign: "middle", marginRight: 6 }} />
-                {t("table.noResults")}
-              </div>
-            ) : (
-              commandItems.map((item) => {
-                const IconComp = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="sa-cmd-item"
-                    onClick={() => {
-                      setCommandOpen(false);
-                      item.run();
-                    }}
-                  >
-                    <IconComp />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </div>
-      </Dialog>
-    </div>
+        <CommandInput placeholder={t("table.searchPlaceholder")} />
+        <CommandList>
+          <CommandEmpty>{t("table.noResults")}</CommandEmpty>
+          <CommandGroup heading={t("nav.sectionOverview")}>
+            {commandItems.map((item) => {
+              const IconComp = item.icon;
+              return (
+                <CommandItem
+                  key={item.id}
+                  onSelect={() => {
+                    setCommandOpen(false);
+                    item.run();
+                  }}
+                >
+                  <IconComp />
+                  <span>{item.label}</span>
+                </CommandItem>
+              );
+            })}
+          </CommandGroup>
+        </CommandList>
+      </CommandDialog>
+    </SidebarProvider>
   );
 }

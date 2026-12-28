@@ -1,10 +1,48 @@
 "use client";
 
-import classNames from "classnames";
-import { Check, Loader2, Minus, X } from "lucide-react";
+import {
+  Alert as ShadcnAlert,
+  AlertDescription as ShadcnAlertDescription,
+  AlertTitle as ShadcnAlertTitle,
+} from "@repo/design-system/components/ui/alert";
+import {
+  AvatarFallback,
+  AvatarImage,
+  Avatar as ShadcnAvatar,
+} from "@repo/design-system/components/ui/avatar";
+import { Badge as ShadcnBadge } from "@repo/design-system/components/ui/badge";
+import { Button as ShadcnButton } from "@repo/design-system/components/ui/button";
+import {
+  Card as ShadcnCard,
+  CardContent as ShadcnCardContent,
+  CardDescription as ShadcnCardDescription,
+  CardFooter as ShadcnCardFooter,
+  CardHeader as ShadcnCardHeader,
+  CardTitle as ShadcnCardTitle,
+} from "@repo/design-system/components/ui/card";
+import { Checkbox as ShadcnCheckbox } from "@repo/design-system/components/ui/checkbox";
+import {
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Dialog as ShadcnDialog,
+} from "@repo/design-system/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@repo/design-system/components/ui/dropdown-menu";
+import { Input as ShadcnInput } from "@repo/design-system/components/ui/input";
+import { Label } from "@repo/design-system/components/ui/label";
+import { Separator as ShadcnSeparator } from "@repo/design-system/components/ui/separator";
+import { Switch as ShadcnSwitch } from "@repo/design-system/components/ui/switch";
+import { Textarea as ShadcnTextarea } from "@repo/design-system/components/ui/textarea";
+import { cn } from "@repo/design-system/lib/utils";
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import type React from "react";
-import { useEffect, useRef } from "react";
 
 /* ===== Button ===== */
 
@@ -29,40 +67,37 @@ export function Button({
   type = "button",
   ...rest
 }: ButtonProps) {
-  const classes = classNames(
-    "sa-btn",
-    `sa-btn--${variant}`,
-    size !== "default" && `sa-btn--${size}`,
-    className,
-  );
+  const mappedSize = size === "icon-sm" ? "icon:sm" : size;
+  const classes = cn("rounded-md", className);
 
   if (href && !disabled && !loading) {
-    if (href.startsWith("#") || href.startsWith("http")) {
-      return (
-        <a href={href} className={classes}>
-          {children}
-        </a>
-      );
-    }
+    const isExternal = href.startsWith("#") || href.startsWith("http");
     return (
-      <Link href={href} className={classes}>
-        {children}
-      </Link>
+      <ShadcnButton variant={variant} size={mappedSize} className={classes} asChild>
+        {isExternal ? <a href={href}>{children}</a> : <Link href={href}>{children}</Link>}
+      </ShadcnButton>
     );
   }
 
   return (
-    <button type={type} className={classes} disabled={disabled || loading} {...rest}>
-      {loading && <Loader2 className="sa-spin" aria-hidden="true" />}
+    <ShadcnButton
+      type={type}
+      variant={variant}
+      size={mappedSize}
+      className={classes}
+      disabled={disabled || loading}
+      {...rest}
+    >
+      {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
       {children}
-    </button>
+    </ShadcnButton>
   );
 }
 
 /* ===== Card ===== */
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={classNames("sa-card", className)} {...props} />;
+  return <ShadcnCard className={cn("gap-0 py-0", className)} {...props} />;
 }
 
 export function CardHeader({
@@ -71,30 +106,39 @@ export function CardHeader({
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & { row?: boolean }) {
   return (
-    <div
-      className={classNames("sa-card-header", row && "sa-card-header--row", className)}
+    <ShadcnCardHeader
+      className={cn(
+        "p-5 pb-3",
+        row && "flex flex-row items-center justify-between gap-3 space-y-0",
+        className,
+      )}
       {...props}
     />
   );
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
-  return <h3 className={classNames("sa-card-title", className)} {...props} />;
+  return <ShadcnCardTitle className={cn("text-base font-semibold", className)} {...props} />;
 }
 
 export function CardDescription({
   className,
   ...props
 }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={classNames("sa-card-desc", className)} {...props} />;
+  return <ShadcnCardDescription className={className} {...props} />;
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={classNames("sa-card-content", className)} {...props} />;
+  return <ShadcnCardContent className={cn("p-5 pt-0", className)} {...props} />;
 }
 
 export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={classNames("sa-card-footer", className)} {...props} />;
+  return (
+    <ShadcnCardFooter
+      className={cn("border-t px-5 py-3.5 justify-end gap-2", className)}
+      {...props}
+    />
+  );
 }
 
 /* ===== Badge ===== */
@@ -112,7 +156,22 @@ export function Badge({
   className,
   ...props
 }: React.HTMLAttributes<HTMLSpanElement> & { variant?: BadgeVariant }) {
-  return <span className={classNames("sa-badge", `sa-badge--${variant}`, className)} {...props} />;
+  const shadcnVariant =
+    variant === "success" || variant === "warning" ? "outline" : variant;
+  const extraClass =
+    variant === "success"
+      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+      : variant === "warning"
+        ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+        : undefined;
+
+  return (
+    <ShadcnBadge
+      variant={shadcnVariant}
+      className={cn(extraClass, className)}
+      {...props}
+    />
+  );
 }
 
 /* ===== Input / Textarea / Field ===== */
@@ -132,25 +191,33 @@ export function Input({
 }: InputProps) {
   if (prefixIcon || suffixAction) {
     return (
-      <div className="sa-input-icon-wrap">
-        {prefixIcon && <span className="sa-input-prefix">{prefixIcon}</span>}
-        <input
-          className={classNames(
-            "sa-input",
-            compact && "sa-input--sm",
-            Boolean(prefixIcon) && "sa-input--with-prefix",
-            Boolean(suffixAction) && "sa-input--with-suffix",
+      <div className="relative flex items-center">
+        {prefixIcon && (
+          <span className="text-muted-foreground pointer-events-none absolute left-3 flex items-center [&>svg]:size-4">
+            {prefixIcon}
+          </span>
+        )}
+        <ShadcnInput
+          className={cn(
+            compact ? "h-8 text-xs" : "h-9",
+            Boolean(prefixIcon) && "pl-9",
+            Boolean(suffixAction) && "pr-9",
             className,
           )}
           {...props}
         />
-        {suffixAction && <span className="sa-input-suffix">{suffixAction}</span>}
+        {suffixAction && (
+          <span className="absolute right-1.5 flex items-center">{suffixAction}</span>
+        )}
       </div>
     );
   }
 
   return (
-    <input className={classNames("sa-input", compact && "sa-input--sm", className)} {...props} />
+    <ShadcnInput
+      className={cn(compact ? "h-8 text-xs" : "h-9", className)}
+      {...props}
+    />
   );
 }
 
@@ -158,7 +225,7 @@ export function Textarea({
   className,
   ...props
 }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={classNames("sa-textarea", className)} {...props} />;
+  return <ShadcnTextarea className={cn("min-h-22", className)} {...props} />;
 }
 
 export function Field({
@@ -175,19 +242,13 @@ export function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="sa-field">
-      {label && (
-        <label htmlFor={id} className="sa-label">
-          {label}
-        </label>
-      )}
+    <div className="flex flex-col gap-1.5">
+      {label && <Label htmlFor={id}>{label}</Label>}
       {children}
       {error ? (
-        <p className="sa-hint" style={{ color: "var(--sa-destructive)" }}>
-          {error}
-        </p>
+        <p className="text-destructive text-xs">{error}</p>
       ) : hint ? (
-        <p className="sa-hint">{hint}</p>
+        <p className="text-muted-foreground text-xs">{hint}</p>
       ) : null}
     </div>
   );
@@ -207,17 +268,12 @@ export function Switch({
   id?: string;
 }) {
   return (
-    <button
+    <ShadcnSwitch
       id={id}
-      type="button"
-      role="switch"
-      aria-checked={checked}
+      checked={checked}
+      onCheckedChange={onCheckedChange}
       aria-label={label}
-      className={classNames("sa-switch", checked && "sa-switch--checked")}
-      onClick={() => onCheckedChange(!checked)}
-    >
-      <span className="sa-switch-thumb" />
-    </button>
+    />
   );
 }
 
@@ -234,23 +290,17 @@ export function Checkbox({
   id?: string;
   label?: React.ReactNode;
 }) {
-  const active = checked || indeterminate;
   return (
-    <div className="sa-row" style={{ gap: 8 }}>
-      <button
+    <div className="flex items-center gap-2">
+      <ShadcnCheckbox
         id={id}
-        type="button"
-        role="checkbox"
-        aria-checked={indeterminate ? "mixed" : checked}
-        className={classNames("sa-checkbox", active && "sa-checkbox--checked")}
-        onClick={onCheckedChange}
-      >
-        {indeterminate ? <Minus /> : checked ? <Check /> : null}
-      </button>
+        checked={indeterminate ? "indeterminate" : checked}
+        onCheckedChange={() => onCheckedChange()}
+      />
       {label ? (
-        <label htmlFor={id} className="sa-text-xs sa-muted" style={{ cursor: "pointer" }}>
+        <Label htmlFor={id} className="text-muted-foreground cursor-pointer text-xs font-normal">
           {label}
-        </label>
+        </Label>
       ) : null}
     </div>
   );
@@ -265,7 +315,12 @@ export function Separator({
   orientation?: "horizontal" | "vertical";
   className?: string;
 }) {
-  return <div role="separator" className={classNames("sa-sep", `sa-sep--${orientation}`, className)} />;
+  return (
+    <ShadcnSeparator
+      orientation={orientation}
+      className={cn(orientation === "vertical" && "h-5", className)}
+    />
+  );
 }
 
 /* ===== Avatar ===== */
@@ -282,9 +337,10 @@ export function Avatar({
   size?: "sm" | "default";
 }) {
   return (
-    <span className={classNames("sa-avatar", size === "sm" && "sa-avatar--sm")}>
-      {src ? <img src={src} alt={alt ?? fallback} /> : fallback}
-    </span>
+    <ShadcnAvatar className={size === "sm" ? "size-7" : "size-8"}>
+      {src && <AvatarImage src={src} alt={alt ?? fallback} />}
+      <AvatarFallback className="text-xs font-semibold">{fallback}</AvatarFallback>
+    </ShadcnAvatar>
   );
 }
 
@@ -301,14 +357,20 @@ export function Alert({
   title?: string;
   children?: React.ReactNode;
 }) {
+  const shadcnVariant = variant === "destructive" ? "destructive" : "default";
+  const extraClass =
+    variant === "warning"
+      ? "border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200"
+      : variant === "success"
+        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200"
+        : undefined;
+
   return (
-    <div role="alert" className={classNames("sa-alert", variant !== "default" && `sa-alert--${variant}`)}>
+    <ShadcnAlert variant={shadcnVariant} className={extraClass}>
       {icon}
-      <div className="sa-stack-xs" style={{ flex: 1, minWidth: 0 }}>
-        {title && <strong style={{ fontSize: 13.5 }}>{title}</strong>}
-        {children}
-      </div>
-    </div>
+      {title && <ShadcnAlertTitle>{title}</ShadcnAlertTitle>}
+      <ShadcnAlertDescription>{children}</ShadcnAlertDescription>
+    </ShadcnAlert>
   );
 }
 
@@ -331,43 +393,19 @@ export function Dialog({
   footer?: React.ReactNode;
   children?: React.ReactNode;
 }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  if (!open) return null;
-
   return (
-    <div
-      className="sa-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className={classNames("sa-dialog", size === "lg" && "sa-dialog--lg")}>
+    <ShadcnDialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={cn(size === "lg" ? "sm:max-w-3xl" : "sm:max-w-lg")}>
         {(title || description) && (
-          <div className="sa-dialog-head">
-            <div className="sa-stack-xs" style={{ minWidth: 0 }}>
-              {title && <h2 className="sa-card-title">{title}</h2>}
-              {description && <p className="sa-card-desc">{description}</p>}
-            </div>
-            <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
-              <X />
-            </Button>
-          </div>
+          <DialogHeader>
+            {title && <DialogTitle>{title}</DialogTitle>}
+            {description && <DialogDescription>{description}</DialogDescription>}
+          </DialogHeader>
         )}
-        {children && <div className="sa-dialog-body">{children}</div>}
-        {footer && <div className="sa-dialog-foot">{footer}</div>}
-      </div>
-    </div>
+        {children}
+        {footer && <DialogFooter>{footer}</DialogFooter>}
+      </DialogContent>
+    </ShadcnDialog>
   );
 }
 
@@ -384,30 +422,12 @@ export function Dropdown({
   trigger: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onClickOutside = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) {
-        onOpenChange(false);
-      }
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onOpenChange(false);
-    };
-    document.addEventListener("mousedown", onClickOutside);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onClickOutside);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open, onOpenChange]);
-
   return (
-    <div ref={ref} className="sa-dropdown">
-      {trigger}
-      {open && <div className="sa-dropdown-menu">{children}</div>}
-    </div>
+    <DropdownMenu open={open} onOpenChange={onOpenChange}>
+      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-44">
+        {children}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

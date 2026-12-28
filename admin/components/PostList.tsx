@@ -4,6 +4,14 @@ import { useI18n } from "@/admin/I18nProvider";
 import { AdminApiError, deletePost, setPostStatus } from "@/admin/api";
 import type { TranslationKey } from "@/admin/i18n";
 import { Alert, Badge, Button, Card, CardContent, Input } from "@/admin/ui";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@repo/design-system/components/ui/table";
 import type { PostRow } from "@/types/db.types";
 import { formatDate } from "@/utils/formatDate";
 import classNames from "classnames";
@@ -144,37 +152,37 @@ export function PostList({
               </div>
             </div>
 
-            <div className="sa-table-wrap">
-              <table className="sa-table">
-                <thead>
-                  <tr>
-                    <th>{t("common.title")}</th>
-                    <th>{t("common.status")}</th>
-                    <th>{t("common.date")}</th>
-                    <th style={{ textAlign: "right" }}>{t("common.actions")}</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <div className="rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("common.title")}</TableHead>
+                    <TableHead>{t("common.status")}</TableHead>
+                    <TableHead>{t("common.date")}</TableHead>
+                    <TableHead className="text-right">{t("common.actions")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {filtered.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} style={{ textAlign: "center", padding: "36px 16px" }}>
-                        <span className="sa-muted">
+                    <TableRow>
+                      <TableCell colSpan={4} className="py-9 text-center">
+                        <span className="text-muted-foreground text-sm">
                           {isProject ? t("projects.empty") : t("blog.empty")}
                         </span>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     filtered.map((post) => (
-                      <tr key={post.id}>
-                        <td>
+                      <TableRow key={post.id}>
+                        <TableCell>
                           <div className="sa-stack-xs" style={{ minWidth: 180 }}>
                             <span style={{ fontWeight: 500 }}>{post.title}</span>
                             <span className="sa-text-xs sa-muted">
                               /{post.type === "project" ? "project" : "blog"}/{post.slug}
                             </span>
                           </div>
-                        </td>
-                        <td>
+                        </TableCell>
+                        <TableCell>
                           <Badge variant={post.status === "published" ? "success" : "warning"}>
                             <span
                               className={classNames(
@@ -186,13 +194,13 @@ export function PostList({
                               ? t("dashboard.published")
                               : t("dashboard.drafts")}
                           </Badge>
-                        </td>
-                        <td>
+                        </TableCell>
+                        <TableCell>
                           <span className="sa-text-xs sa-muted">
                             {formatDate(post.published_at || post.updated_at, false, language)}
                           </span>
-                        </td>
-                        <td style={{ textAlign: "right" }}>
+                        </TableCell>
+                        <TableCell className="text-right">
                           <div
                             className="sa-row-wrap"
                             style={{ justifyContent: "flex-end", gap: 6 }}
@@ -223,12 +231,12 @@ export function PostList({
                               <Trash2 />
                             </Button>
                           </div>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))
                   )}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </div>
         </CardContent>

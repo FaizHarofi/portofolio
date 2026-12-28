@@ -2,6 +2,21 @@
 
 import { useI18n } from "@/admin/I18nProvider";
 import { Button, Checkbox, Input } from "@/admin/ui";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@repo/design-system/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@repo/design-system/components/ui/table";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
@@ -142,41 +157,44 @@ export function Table1<T = Record<string, unknown>>({
         )}
       </div>
 
-      <div className="sa-table-wrap">
-        <table className="sa-table">
-          <thead>
-            <tr>
+      <div className="rounded-lg border">
+        <Table>
+          <TableHeader>
+            <TableRow>
               {selectable && (
-                <th style={{ width: 40 }}>
+                <TableHead className="w-10">
                   <Checkbox
                     checked={allCurrentSelected}
                     indeterminate={someCurrentSelected && !allCurrentSelected}
                     onCheckedChange={toggleSelectAllCurrent}
                   />
-                </th>
+                </TableHead>
               )}
               {columns.map((col, idx) => (
-                <th
+                <TableHead
                   key={`head-${col.key}-${idx}`}
-                  style={{
-                    textAlign:
-                      col.align === "end" ? "right" : col.align === "center" ? "center" : "left",
-                  }}
+                  className={
+                    col.align === "end"
+                      ? "text-right"
+                      : col.align === "center"
+                        ? "text-center"
+                        : "text-left"
+                  }
                 >
                   {col.title}
-                </th>
+                </TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {paginatedItems.length === 0 ? (
-              <tr>
-                <td
+              <TableRow>
+                <TableCell
                   colSpan={columns.length + (selectable ? 1 : 0)}
-                  style={{ textAlign: "center", padding: "36px 16px" }}
+                  className="py-9 text-center"
                 >
-                  <div className="sa-stack-sm" style={{ alignItems: "center" }}>
-                    <span className="sa-muted">
+                  <div className="flex flex-col items-center gap-2">
+                    <span className="text-muted-foreground text-sm">
                       {t("table.noResults")}
                       {search ? ` "${search}"` : ""}
                     </span>
@@ -186,43 +204,42 @@ export function Table1<T = Record<string, unknown>>({
                       </Button>
                     )}
                   </div>
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ) : (
               paginatedItems.map((item, idx) => {
                 const globalIndex = startIndex + idx;
                 const rowId = resolveId(item, globalIndex);
                 return (
-                  <tr key={`row-${rowId}`}>
+                  <TableRow key={`row-${rowId}`}>
                     {selectable && (
-                      <td>
+                      <TableCell>
                         <Checkbox
                           checked={isSelected(rowId)}
                           onCheckedChange={() => toggleSelect(rowId)}
                         />
-                      </td>
+                      </TableCell>
                     )}
                     {columns.map((col, cIdx) => (
-                      <td
+                      <TableCell
                         key={`cell-${rowId}-${col.key}-${cIdx}`}
-                        style={{
-                          textAlign:
-                            col.align === "end"
-                              ? "right"
-                              : col.align === "center"
-                                ? "center"
-                                : "left",
-                        }}
+                        className={
+                          col.align === "end"
+                            ? "text-right"
+                            : col.align === "center"
+                              ? "text-center"
+                              : "text-left"
+                        }
                       >
                         {col.render(item, globalIndex)}
-                      </td>
+                      </TableCell>
                     ))}
-                  </tr>
+                  </TableRow>
                 );
               })
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       <div className="sa-row-between">
@@ -231,19 +248,21 @@ export function Table1<T = Record<string, unknown>>({
         </span>
 
         <div className="sa-row" style={{ gap: 6 }}>
-          <select
-            aria-label="Rows per page"
-            className="sa-input sa-input--sm"
-            style={{ width: 72, background: "var(--sa-card)" }}
-            value={itemsPerPage}
-            onChange={(event) => setItemsPerPage(Number(event.target.value))}
+          <Select
+            value={String(itemsPerPage)}
+            onValueChange={(value) => setItemsPerPage(Number(value))}
           >
-            {itemsPerPageOptions.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger aria-label="Rows per page" className="h-7 w-18 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {itemsPerPageOptions.map((option) => (
+                <SelectItem key={option} value={String(option)}>
+                  {option}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Button
             variant="outline"
             size="icon-sm"
